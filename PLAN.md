@@ -191,5 +191,8 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   usó una base compartida ni de producción.
 - Abrir un PR separado a `main` solo si todas las comprobaciones pasan y la
   cuenta autenticada de GitHub es exactamente `siuuAndres`; la identidad
-  verificada es `siuuAndres`. CI del PR debe ejecutar la validación con
-  PostgreSQL desechable antes de cualquier integración. Sin merge ni despliegue.
+  verificada es `siuuAndres`. La validación CI del PR pasó incluyendo E2E con
+  PostgreSQL desechable. La primera ejecución encontró una espera prematura
+  entre el mensaje de éxito reutilizado y el commit de un método; se corrigió
+  sincronizando con la fila persistida, y la ejecución posterior pasó. No se
+  hizo merge ni despliegue de producción.
