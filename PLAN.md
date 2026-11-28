@@ -17,6 +17,7 @@ La aplicación ya tiene cuentas y recuperación por Brevo, catálogo público, i
 **Razón para volver.** El productor puede actualizar lo que vende desde el celular. El comprador puede consultar una oferta útil antes de llamar o hacer un viaje.
 
 - En «Mis productos» el productor puede cambiar por separado el precio y la cantidad disponible desde cada tarjeta. El piloto debe validar estas acciones. Un cambio de cantidad conserva las reservas y la fecha del precio. Para ofertas antiguas sin historial de precio, el catálogo indica que la fecha no está disponible.
+- Mostrar también la fecha del precio en la tarjeta privada de «Mis productos», para que el productor identifique cuándo confirmó el dato antes de actualizar la oferta. Si es un registro antiguo sin fecha conocida, indicarlo explícitamente.
 - Validar pedido mínimo, unidad y presentación comercial con operaciones reales. Para un bulto de peso variable, indicar su peso acordado o cotizar en kilos. Confirmar con compradores qué datos necesitan sobre calidad y fecha disponible antes de convertirlos en campos obligatorios.
 - Explorar vigencia elegida por el productor y la opción «Consultar precio» si acuerdan el valor por llamada o mensaje. Definir con el piloto qué ocurre al vencer una oferta, cómo se confirma una cotización y cuándo se libera inventario antes de implementar esos flujos.
 - Mantener el precio manual bajo control del productor. Al confirmar un pedido, ambas partes deben ver la cantidad, unidad, precio acordado y total. Una edición posterior de la oferta solo aplica a nuevas operaciones. Si cambia antes de solicitar, el comprador revisa el nuevo dato.
@@ -104,8 +105,10 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   reales queda bloqueada hasta confirmar con DANE las condiciones y atribución
   de reutilización.
 - La migración está versionada, pero no aplicada. No se realizó despliegue.
-- CI de GitHub aún no está verificado; se reportará el estado del PR después de
-  crearlo y consultar sus checks.
+- [PR #103](https://github.com/Andr3sYah/agricultor/pull/103) lleva la búsqueda
+  combinada de producto/variedad/presentación y la documentación de continuidad.
+  Su head verificado es `21589fad`; las dos validaciones de GitHub y el preview
+  Vercel pasaron. No se hizo merge ni despliegue manual.
 
 ### Siguiente acción concreta
 
@@ -121,6 +124,24 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 
 - Rama: `siuuandres-referencias-precios-sipsa`, basada en `main`.
 - Commit de implementación: `9fe338d` (`feat: add SIPSA price references`).
-- Este registro de continuidad se añadirá como commit de documentación; el
-  árbol de trabajo quedará limpio al terminarlo.
-- CI: pendiente de crear el PR y consultar sus checks; despliegue: no realizado.
+- PR #102 integrado en `844f885`; continuación de búsqueda/documentación en PR
+  #103, todavía sin integrar al verificar el head `21589fad`. Sin despliegue.
+
+## Continuidad — Fecha de precio en «Mis productos» (28 de noviembre de 2026)
+
+### Hecho y verificado
+
+- Las tarjetas privadas de «Mis productos» muestran cuándo se actualizó el
+  precio fijo, reutilizando la consulta por lotes que ya usa el catálogo. La
+  fecha no depende de publicación ni cantidad disponible; para productos
+  históricos sin fecha se muestra «Fecha del precio no disponible».
+- No cambia precios, cantidades, reservas ni precios ya guardados en pedidos.
+  No consulta ni necesita cotizaciones SIPSA reales.
+- Pruebas focalizadas cubren fecha conocida y ausencia de fecha. Pasaron lint,
+  typecheck, pruebas unitarias, smoke/política, validación Prisma y build.
+
+### Siguiente acción concreta
+
+- Validar con productores del piloto si la fecha visible en «Mis productos»
+  les ayuda a decidir cuándo actualizar una oferta. Mantener el precio bajo
+  control manual; no agregar vencimiento ni automatización sin feedback.

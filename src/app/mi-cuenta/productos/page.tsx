@@ -20,6 +20,10 @@ import {
   isSellerProfileCompleteForSales,
 } from "@/features/sellers/seller-profile";
 import { inferColombianLocation } from "@/features/sellers/colombian-location";
+import {
+  getProductPriceDates,
+  ProductPriceDate,
+} from "@/features/catalog/product-price-date";
 
 const copFormatter = new Intl.NumberFormat("es-CO", {
   style: "currency",
@@ -68,6 +72,12 @@ export default async function ProductsPage({
     where: { ownerId: identity.userId },
     orderBy: { updatedAt: "desc" },
   });
+  const fixedPriceProducts = products.flatMap((product) =>
+    product.pricingType === "FIXED" && product.priceCOP !== null
+      ? [{ id: product.id, priceCOP: product.priceCOP, unit: product.unit }]
+      : [],
+  );
+  const priceDates = await getProductPriceDates(fixedPriceProducts);
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
@@ -187,6 +197,9 @@ export default async function ProductsPage({
                           ? copFormatter.format(product.priceCOP)
                           : "Precio a convenir"}
                       </dd>
+                      {product.pricingType === "FIXED" && product.priceCOP !== null && (
+                        <ProductPriceDate date={priceDates.get(product.id)} />
+                      )}
                     </div>
                     <div>
                       <dt className="font-medium">Municipio o localidad</dt>
