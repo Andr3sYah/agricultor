@@ -167,6 +167,9 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   descarga automática ni cron.
 - Validación: ESLint, TypeScript, 155 pruebas unitarias y build de producción
   pasaron. El smoke se volvió a ejecutar después del build y pasó 26/26.
+- Rama limpia `siuuandres-poblar-referencias-precios`, cuenta verificada
+  `siuuAndres`, commit `5357e46`; [PR #108](https://github.com/Andr3sYah/agricultor/pull/108)
+  abierto contra `main`. El check `validate` del PR finalizó con éxito.
 
 ### Limitación y siguiente paso
 
