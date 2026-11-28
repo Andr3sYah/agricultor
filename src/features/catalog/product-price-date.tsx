@@ -12,7 +12,6 @@ export async function getProductPriceDates(offers: readonly Offer[]) {
       (to_jsonb(p)->>'priceUpdatedAt')::timestamp AT TIME ZONE 'UTC' AS "priceDate"
     FROM "Product" p
     WHERE p."id" IN (${Prisma.join(offers.map(({ id }) => id))})
-      AND p."isPublished" AND p."availableQuantity" > 0
   `;
   const currentOffers = new Map(rows.map((row) => [row.id, row]));
   const dates = new Map<string, Date>();
