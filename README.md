@@ -123,6 +123,12 @@ Los campos de preferencia antiguos permanecen en la base por compatibilidad,
 pero ya no se usan en la interfaz.
 
 La fuente consultada es el [componente de precios mayoristas SIPSA del DANE](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas).
+El DANE identifica el componente como diario; su calendario también marca
+sábados, domingos y festivos sin publicación. Esa frecuencia no actualiza la
+página de Agricultor: los anexos autorizados se importan manualmente por un
+operador, sin sincronización automática ni cron. La tabla muestra la fecha
+observada y señala como antiguos los datos de más de 48 horas. La página puede
+estar vacía hasta que haya una importación autorizada.
 El anexo diario comprobado publica cotizaciones en COP/kg para 16 mercados,
 con nombres de producto que conservan las variedades/presentaciones y marca
 `n.d.` cuando no hay observación. No publica rangos mínimos y máximos. No se

@@ -180,3 +180,65 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   y E2E no se ejecutaron porque `TEST_DATABASE_URL` no está configurada para
   una PostgreSQL local desechable. No se usó `DATABASE_URL` ni una base
   compartida.
+
+## Continuidad — referencias SIPSA: diagnóstico y cadencia (28 de noviembre de 2026)
+
+### Hecho y verificado
+
+- La página desplegada
+  [`/referencias-precios?producto=`](https://agricultor-blond.vercel.app/referencias-precios?producto=)
+  muestra filtros y el empty state «Aún no hay observaciones cargadas. No
+  mostramos precios de ejemplo». La respuesta incluye el enlace oficial SIPSA.
+- El código ejecuta consultas sin filtrar cuando `producto` está vacío. El
+  empty state de ausencia de observaciones aparece cuando el catálogo de
+  productos también está vacío; el caso de filtros sin coincidencias presenta
+  otro mensaje. La página cargada no muestra un fallo de render o filtro: la
+  consulta llega a la aplicación y no hay observaciones cargadas para mostrar.
+  No se consultó la base de producción.
+- El DANE titula la página oficial «Componente precios mayoristas - SIPSA -
+  diario». Su calendario de noviembre de 2026 enlaza boletín/anexo en días de
+  publicación y marca explícitamente sábados, domingos y festivos sin
+  publicación. La frecuencia de publicación de SIPSA no equivale a una
+  actualización diaria en Agricultor: aquí la importación es manual, no hay
+  descarga ni sincronización automática. La página muestra la fecha observada
+  y marca antiguos los datos de más de 48 horas.
+- Las páginas oficiales de transparencia y costos de reproducción describen
+  acceso/costos generales, no una licencia explícita de reutilización para las
+  cotizaciones diarias SIPSA. La búsqueda de catálogo `SIPSADiario` devolvió
+  cero resultados. La búsqueda de «precios mayoristas» devolvió primero datos
+  del mercado de energía, incompatibles con precios agrícolas.
+- Se revisaron dos proyectos OSS de precio SIPSA sin bajar datasets:
+  [`sipsa_app`](https://github.com/Henrysie19/sipsa_app) declara datos
+  2013–2025 y menciona un Parquet consolidado, pero GitHub no reporta licencia
+  del repositorio y no se comprobó derecho sobre ese dataset; no se inspeccionó
+  el archivo. [`mercado-justo`](https://github.com/alemora-dev/mercado-justo)
+  declara SIPSA como fuente, pero no documenta frecuencia/esquema de datos y
+  tampoco tiene licencia reportada. Ninguno constituye fuente/API autorizada.
+  Detalle en `docs/precios-referencia.md`.
+- Mejora segura: la página y el README explican la diferencia entre cadencia
+  del DANE e importación manual. No se añadieron datos reales o sintéticos,
+  consultas nuevas, cron, descarga automática ni servicios.
+- Validación local: `npm run db:generate`, `npm run lint`,
+  `npm run typecheck`, `npm run test:unit` (155 pruebas), `npm run build`,
+  `npm test` (26 pruebas) y `git diff --check` pasaron. `TEST_DATABASE_URL` no
+  está configurada; no se ejecutaron integración/E2E ni se usó
+  `DATABASE_URL` o una base compartida.
+
+### Bloqueos y siguiente paso
+
+- La reutilización de cotizaciones reales continúa bloqueada hasta obtener
+  confirmación escrita del DANE sobre uso, atribución y restricciones. No se
+  solicitaron ni descargaron anexos de precios durante esta revisión.
+- Después de la autorización, un operador puede importar manualmente anexos
+  autorizados y registrar la fecha observada; no habilitar sincronización
+  automática sin revisión separada de permisos y costos.
+- Rama: `siuuandres-poblar-referencias-precios`; base `main` actualizada hasta
+  `8a54fd3` al comenzar. Commit de implementación: `2b2bd94`
+  (`clarify SIPSA reference update cadence`); tests locales se volvieron a
+  verificar sobre ese commit. La cuenta activa comprobada con `gh api user`
+  fue `siuuAndres`. [PR #107](https://github.com/Andr3sYah/agricultor/pull/107)
+  está abierto contra `main`. En la última consulta, el check `validate` de
+  GitHub y el check de comentarios de Vercel habían pasado para el commit
+  `9859e73`. No se hizo merge ni despliegue de
+  producción; el check de Vercel corresponde a la revisión del PR. El PR #106
+  de enlaces de pago es independiente.

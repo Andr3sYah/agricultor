@@ -257,9 +257,11 @@ export default async function SipsaReferencesPage({
       <section aria-labelledby="source-title" className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="text-lg font-semibold" id="source-title">Fuente y contexto</h2>
         <p className="mt-2 text-sm text-slate-700">
-          El DANE publica boletines diarios de precios mayoristas SIPSA. Se
-          atribuye la fuente y se muestra la fecha, el mercado y la unidad
-          originales de cada observación. No se rellenan días sin publicación.
+          El DANE publica boletines diarios SIPSA, aunque su calendario indica
+          que algunos sábados, domingos y festivos no hay publicación. Agricultor
+          no se sincroniza automáticamente: un operador importa manualmente las
+          observaciones autorizadas. La fecha mostrada es la fecha observada y
+          los datos de más de 48 horas se marcan como antiguos.
         </p>
         <a
           className="mt-3 inline-flex min-h-11 items-center font-semibold text-emerald-900 underline"
