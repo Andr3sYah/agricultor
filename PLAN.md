@@ -195,6 +195,9 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   agrupada por proceso. No se añadieron cron, workers ni servicios.
 - Validación: `npx prisma validate`, TypeScript, 155 unitarias y build de
   producción, 155 unitarias y las 26 pruebas smoke pasaron.
+- Cuenta verificada `siuuAndres`; commit `89ae43d`; [PR #109](https://github.com/Andr3sYah/agricultor/pull/109)
+  abierto contra `main`. El check `validate` pasó y Vercel Preview Comments pasó.
+  No se hizo merge ni despliegue manual.
 
 ### Estado de la entrega
 
