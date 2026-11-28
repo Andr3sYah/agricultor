@@ -1,5 +1,4 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "@/generated/prisma/client";
 import { Pool } from "pg";
 
@@ -9,6 +8,7 @@ const globalForPrisma = globalThis as unknown as {
 
 let prismaClient: PrismaClient | undefined;
 let testPool: Pool | undefined;
+let productionPool: Pool | undefined;
 
 function createTestAdapter(connectionString: string): PrismaPg {
   let url: URL;
@@ -49,7 +49,7 @@ export function getPrismaClient(): PrismaClient {
   const client = new PrismaClient({
     adapter: testDatabaseUrl
       ? createTestAdapter(testDatabaseUrl)
-      : new PrismaNeon({ connectionString: databaseUrl! }),
+      : new PrismaPg(productionPool ??= new Pool({ connectionString: databaseUrl })),
   });
   prismaClient = client;
 
