@@ -82,19 +82,20 @@ los días con publicación enlazan boletín y anexo; sábados, domingos y festiv
 indican expresamente que no se realiza publicación. Esto describe la cadencia
 de la fuente, no la de esta aplicación.
 
-Agricultor no descarga anexos ni se actualiza diariamente: la importación es
-manual por un operador y queda detenida hasta recibir autorización escrita del
-DANE para reutilizar las cotizaciones. Actualmente la página desplegada no
-tiene observaciones cargadas, por lo que no hay precios ni fecha de observación
-que mostrar. Cuando se autorice y se importen datos, la tabla muestra la fecha
-observada y marca como antiguo lo que tenga más de 48 horas; no se debe
-presentar como precio actual por el solo hecho de que SIPSA publique a diario.
+La página de la aplicación no consulta DANE al mostrar precios. Un workflow de
+GitHub Actions consulta la página oficial una vez cada día hábil, después de la
+hora de publicación, y selecciona el anexo diario más reciente que esa página
+enlaza. Descarga e importa únicamente si la URL exacta del anexo aún no aparece
+en la tabla SIPSA. No usa Vercel Cron/Functions ni ejecuta migraciones. La
+tabla muestra la fecha observada y marca como antiguo lo que tenga más de
+48 horas; no se debe presentar como precio actual por el solo hecho de que
+SIPSA publique a diario.
 
-**Siguiente paso operativo:** el proyecto procederá con anexos públicos oficiales
-sin esperar autorización individual adicional. Un operador debe disponer de una
-base desechable o una credencial segura del release aprobado para aplicar la
-migración y ejecutar el importador manual. No configurar cron ni descarga
-automática.
+El workflow falla explícitamente si la página deja de enlazar anexos XLSX con
+el patrón oficial esperado, la descarga no es XLSX o el contenido no coincide
+con el importador. En esos casos no inserta filas. Cada observación conserva la
+fuente `DANE - SIPSA`, fecha observada y URL exacta del archivo. Los anexos ya
+importados terminan como `sin_cambios` sin descargar ni escribir filas.
 
 ## Alternativas open source y catálogos revisados
 
@@ -165,23 +166,59 @@ La ejecución local de Next.js contra esa base devolvió HTTP 200 en
 paginación y las combinaciones indexadas por producto, mercado,
 variedad/presentación, unidad y fecha.
 
-## Importación manual
+## Automatización y ejecución manual
 
-La importación no descarga archivos, no se ejecuta en cron y no forma parte del
-build ni del runtime de Vercel. El operador descarga el anexo desde DANE y
-proporciona su URL oficial exacta:
+`.github/workflows/sipsa-import.yml` ejecuta la actualización de lunes a viernes
+a las 21:17 UTC (16:17 en Colombia) y también permite `workflow_dispatch`.
+La frecuencia baja evita ejecuciones en fines de semana y festivos, cuando el
+calendario del DANE indica que no hay publicación. El workflow tiene un límite
+de 10 minutos, una sola ejecución concurrente y permisos de solo lectura al
+repositorio. El `workflow_dispatch` inicia en simulación: busca, descarga y
+valida, pero no conecta a la base ni escribe. Para importar manualmente desde
+`main`, se debe desmarcar `dry_run`; no se permite la escritura desde otra rama.
+No se ejecuta en Vercel ni durante el build.
+
+**Configuración manual única:** en GitHub abre **Settings → Secrets and
+variables → Actions → New repository secret** y crea `SIPSA_DATABASE_URL` con
+la URL PostgreSQL de una credencial dedicada y de mínimo privilegio. El job la
+expone solo al paso que importa como `DATABASE_URL`; nunca se imprime en logs.
+La credencial debe poder conectarse y tener `USAGE` en el esquema y
+`SELECT`, `INSERT` y `UPDATE` únicamente sobre `SipsaPriceReference`; no requiere
+permisos para migraciones, otras tablas ni borrados. La tabla debe existir
+previamente mediante el proceso de migración aprobado; el workflow no ejecuta
+DDL. Si el secret ya existe con ese nombre y tiene esos permisos, no hace falta
+otro cambio manual.
+
+GitHub Actions usa runners Linux estándar. La documentación oficial de
+[facturación de Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+indica que GitHub Free incluye $12 USD/mes de cómputo y 500 MB de artefactos
+compartidos con GitHub Packages; el caché tiene 10 GB por repositorio. Como
+referencia, GitHub calcula $0.006/minuto para Linux estándar, por lo que $12
+podrían cubrir hasta unos 2.000 minutos si todo ese saldo está disponible.
+Este repositorio está configurado como público: mientras conserve esa
+visibilidad, los runners estándar son gratuitos y no consumen ese saldo. Si se
+vuelve privado, consumirán
+el saldo incluido y cualquier exceso dependerá del límite de gasto de la cuenta.
+Esta automatización no produce artefactos y su tope es 10 minutos por ejecución:
+hasta 23 días hábiles × 10 = 230 minutos/mes programados, más ejecuciones
+manuales. El CI existente sigue ejecutándose en cada push y pull request
+e incluye `npm ci`, Chromium, PostgreSQL, tests y build; también consume
+Actions según visibilidad y plan. La caché de npm reduce descargas repetidas.
+No se puede garantizar que la cuenta no cobre si su saldo compartido ya se
+agotó y permite cargos adicionales; revisa el consumo/límite de gasto de GitHub.
+No se activa ningún servicio externo nuevo ni se usan recursos de pago de Neon.
 
 ```bash
 npm run precios:importar -- archivo.xlsx --url https://www.dane.gov.co/files/operaciones/SIPSA/anex-SIPSADiario-27nov2026.xlsx
 ```
 
-El comando acepta XLSX de hasta 25 MB y requiere `DATABASE_URL` en el entorno
-del operador. No lo ejecutes contra una base compartida hasta resolver el punto
-de reutilización. Cada fila/precio se valida; el resumen indica importados,
-duplicados y rechazados. La identidad de una observación se forma con fuente,
-producto, variedad, presentación, mercado, unidad y fecha. Repetir el archivo
-no duplica filas; si una cotización del mismo identificador cambia en el anexo,
-se actualiza el registro.
+El comando automático puede probarse sin escritura con
+`npm run precios:actualizar -- --dry-run`. La identidad de observación sigue
+siendo fuente, producto, variedad, presentación, mercado, unidad y fecha.
+Repetir una observación no duplica filas; si la misma combinación cambia en un
+anexo posterior, se actualiza el registro. Las escrituras del archivo se
+ejecutan en una transacción. No se debe ejecutar una carga contra producción
+como parte de pruebas de este cambio.
 
 La migración `20261128000000_sipsa_price_references` crea la tabla y un índice
 que ordena los filtros de producto y mercado junto con las claves de la última

@@ -123,22 +123,22 @@ Los campos de preferencia antiguos permanecen en la base por compatibilidad,
 pero ya no se usan en la interfaz.
 
 La fuente consultada es el [componente de precios mayoristas SIPSA del DANE](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas).
-El DANE identifica el componente como diario; su calendario también marca
-sábados, domingos y festivos sin publicación. Esa frecuencia no actualiza la
-página de Agricultor: los anexos autorizados se importan manualmente por un
-operador, sin sincronización automática ni cron. La tabla muestra la fecha
-observada y señala como antiguos los datos de más de 48 horas. La página puede
-estar vacía hasta que haya una importación autorizada.
+Un workflow de GitHub Actions revisa la página de lunes a viernes y solo
+descarga/importa el anexo diario oficial más reciente si aún no está registrado.
+No utiliza Vercel Cron ni consulta DANE en cada visita; los precios conservan
+fecha de observación y se marcan antiguos después de 48 horas. El workflow
+requiere el secret `SIPSA_DATABASE_URL` con permisos limitados a la tabla SIPSA;
+la simulación manual no escribe en la base. El procedimiento, frecuencia,
+límites de costo y configuración están en
+[`docs/precios-referencia.md`](docs/precios-referencia.md).
 El anexo diario comprobado publica cotizaciones en COP/kg para 16 mercados,
 con nombres de producto que conservan las variedades/presentaciones y marca
 `n.d.` cuando no hay observación. No publica rangos mínimos y máximos. No se
-encontró una licencia explícita de reutilización del archivo: no se importaron
-precios reales y las pruebas usan datos sintéticos. Esta sesión no encontró una
-licencia explícita en la página, pero el anexo público es la fuente que
-Agricultor puede importar manualmente bajo la decisión operativa del proyecto.
-La importación es manual, no descarga archivos ni corre en cron o Vercel; su
-formato, límites y procedimiento están en
-[`docs/precios-referencia.md`](docs/precios-referencia.md).
+encontró una licencia explícita de reutilización del archivo; las pruebas usan
+fixtures sintéticos. El anexo se conserva con atribución y procedencia como la
+fuente SIPSA adoptada por decisión operativa del proyecto. La
+importación manual de archivo sigue disponible; el workflow no aplica
+migraciones y requiere que exista previamente la tabla SIPSA.
 
 Las reservas crean el evento de correo en la misma transacción y prueban su
 despacho por Brevo inmediatamente después del commit, con un límite de cinco
