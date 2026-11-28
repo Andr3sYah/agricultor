@@ -120,6 +120,7 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 ### Estado de la entrega
 
 - Rama: `siuuandres-referencias-precios-sipsa`, basada en `main`.
-- Commit de implementación: pendiente de crear.
-- Árbol de trabajo: con cambios de esta entrega, aún sin commit.
-- CI: pendiente de PR; despliegue: no realizado.
+- Commit de implementación: `9fe338d` (`feat: add SIPSA price references`).
+- Este registro de continuidad se añadirá como commit de documentación; el
+  árbol de trabajo quedará limpio al terminarlo.
+- CI: pendiente de crear el PR y consultar sus checks; despliegue: no realizado.
