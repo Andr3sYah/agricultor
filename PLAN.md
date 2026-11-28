@@ -104,10 +104,10 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   reales queda bloqueada hasta confirmar con DANE las condiciones y atribución
   de reutilización.
 - La migración está versionada, pero no aplicada. No se realizó despliegue.
-- PR creado: [#102](https://github.com/Andr3sYah/agricultor/pull/102). Al
-  registrar este estado, un check `validate` había pasado y el otro seguía
-  pendiente; Vercel Preview terminó correctamente. No se afirma que CI esté
-  completamente verde; consultar los checks actuales antes de integrar.
+- PR creado: [#102](https://github.com/Andr3sYah/agricultor/pull/102). En la
+  revisión de `68835e0`, ambos checks `validate` pasaron; Vercel y Vercel
+  Preview Comments también pasaron. El preview terminó correctamente. No se
+  desplegó a producción.
 
 ### Siguiente acción concreta
 
@@ -124,6 +124,7 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 - Rama: `siuuandres-referencias-precios-sipsa`, basada en `main`.
 - Commit de implementación: `9fe338d` (`feat: add SIPSA price references`).
 - Commit de continuidad: `b1c8317` (`docs: record SIPSA verification checkpoint`).
-- Árbol de trabajo: limpio en `b1c8317`.
-- CI: PR #102, un `validate` aprobado y otro pendiente en esta revisión;
-  producción: no desplegada. Vercel generó el preview automáticamente.
+- Commit de estado PR: `68835e0` (el plan registra los checks de esta revisión).
+- Árbol de trabajo: limpio al comprobar `68835e0`.
+- CI: PR #102, ambos `validate` aprobados; producción: no desplegada.
+  Vercel generó el preview automáticamente.
