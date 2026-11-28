@@ -20,7 +20,7 @@ La aplicación ya tiene cuentas y recuperación por Brevo, catálogo público, i
 - Validar pedido mínimo, unidad y presentación comercial con operaciones reales. Para un bulto de peso variable, indicar su peso acordado o cotizar en kilos. Confirmar con compradores qué datos necesitan sobre calidad y fecha disponible antes de convertirlos en campos obligatorios.
 - Explorar vigencia elegida por el productor y la opción «Consultar precio» si acuerdan el valor por llamada o mensaje. Definir con el piloto qué ocurre al vencer una oferta, cómo se confirma una cotización y cuándo se libera inventario antes de implementar esos flujos.
 - Mantener el precio manual bajo control del productor. Al confirmar un pedido, ambas partes deben ver la cantidad, unidad, precio acordado y total. Una edición posterior de la oferta solo aplica a nuevas operaciones. Si cambia antes de solicitar, el comprador revisa el nuevo dato.
-- Primera versión SIPSA implementada: página de referencias filtrable y paginada, enlace de consulta de solo lectura junto al precio, tabla de observaciones por combinación exacta y un importador local idempotente. El anexo diario comprobado del 27 de noviembre de 2026 contiene un valor en COP/kg por producto y mercado, 16 mercados, etiquetas de variedad/presentación y `n.d.` para ausencias; no publica rangos mínimos y máximos. No se convierte la unidad ni se infieren equivalencias. La página identifica datos de más de 48 horas como antiguos y mantiene el precio del productor bajo su control. La licencia/condiciones de reutilización del archivo no quedaron explícitas en la fuente; las pruebas usan fixtures sintéticos y no se importó el anexo real. Antes de cargar datos reales en una base compartida, confirmar con DANE la reutilización y atribución aplicables. Detalle y fuente exacta en [`docs/precios-referencia.md`](docs/precios-referencia.md).
+- Primera versión SIPSA implementada: página de referencias filtrable y paginada, enlace de consulta de solo lectura junto al precio, tabla de observaciones por combinación exacta y un importador local idempotente. El anexo diario comprobado del 27 de noviembre de 2026 contiene un valor en COP/kg por producto y mercado, 16 mercados, etiquetas de variedad/presentación y `n.d.` para ausencias; no publica rangos mínimos y máximos. No se convierte la unidad ni se infieren equivalencias. La página identifica datos de más de 48 horas como antiguos y mantiene el precio del productor bajo su control. La revisión de fuentes oficiales no encontró permiso/licencia explícitos para reutilizar las cotizaciones; no se importan ni publican datos reales hasta confirmación escrita de DANE. La búsqueda de catálogo encontró conjuntos SIPSA geográficos de 2013, no el anexo diario de precios, y no resuelve sus derechos. Detalle, URLs y evidencia en [`docs/precios-referencia.md`](docs/precios-referencia.md).
 
 ## 2. Pedido y entrega coordinados por el negocio
 
@@ -89,10 +89,25 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   `prisma/schema.prisma` y
   `prisma/migrations/20261128000000_sipsa_price_references/migration.sql`.
 - Documentación de fuente, formato y reutilización: `docs/precios-referencia.md`;
-  guía de importación en `README.md`. La observación oficial fue inspeccionada,
-  pero no se importó ni se publicó porque no se aclararon sus condiciones de
-  reutilización. Los fixtures de pruebas son sintéticos.
-- Verificado: 151 pruebas unitarias, 26 pruebas smoke/política, ESLint,
+  guía de importación en `README.md`. La política se revisó en las páginas
+  oficiales del componente SIPSA, Transparencia, costos de reproducción e
+  instrumentos de gestión del DANE, y en los metadatos de búsqueda de Datos
+  Abiertos Colombia. No se encontró una licencia o permiso explícito aplicable
+  al anexo diario; la evidencia y las URLs están registradas en la ficha. No se
+  importó ni publicó ninguna cotización real. Los fixtures son sintéticos.
+- Trazabilidad: una sola consulta a [PDF oficial del 27 de noviembre](https://www.dane.gov.co/files/operaciones/SIPSA/bol-SIPSADiario-27nov2026.pdf)
+  devolvió contenido crudo. No se guardó un archivo en el repo ni se
+  extrajeron/importaron/publicaron cotizaciones; solo quedó la salida temporal
+  de la herramienta. No se volverán a solicitar archivos con precios hasta
+  aclarar derechos; la investigación posterior usa solo política oficial y
+  metadatos.
+- Mejora independiente sin datos reales: el texto combinado «Producto,
+  variedad o presentación» busca ahora en los tres campos, incluyendo archivos
+  compatibles que separan variedad/presentación. Se preserva el filtro
+  específico de variedad y presentación. Pruebas focalizadas cubren esa
+  búsqueda y el escape de comodines SQL.
+- Verificado en esta continuación: 153 pruebas unitarias, 26 pruebas
+  smoke/política, ESLint,
   TypeScript, validación Prisma y build de producción.
 - Integración/E2E con PostgreSQL no ejecutada: `TEST_DATABASE_URL` no está
   configurada; no se usó `DATABASE_URL` ni una base compartida. El build usó
@@ -100,27 +115,45 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 
 ### En curso, bloqueos y decisiones
 
-- Esta primera versión está lista para revisión. La publicación de precios
-  reales queda bloqueada hasta confirmar con DANE las condiciones y atribución
-  de reutilización.
+- La revisión oficial no resolvió los derechos: la reutilización de precios
+  reales queda bloqueada hasta recibir confirmación escrita de DANE sobre uso,
+  atribución y restricciones. No se ha enviado ninguna solicitud, ni se
+  volverán a solicitar archivos con cotizaciones mientras siga el bloqueo.
 - La migración está versionada, pero no aplicada. No se realizó despliegue.
-- CI de GitHub aún no está verificado; se reportará el estado del PR después de
-  crearlo y consultar sus checks.
+- [PR #102](https://github.com/Andr3sYah/agricultor/pull/102) se integró el
+  28-11-2026 a las 15:46 UTC mediante `844f885`. GitHub registra como actor de
+  merge a `Andr3sPA`; esta sesión no ejecutó la integración.
+- Los commits de continuidad `68835e0` y `2c73463` no quedaron dentro de #102.
+  Se preservan en la rama de trabajo y se deben llevar a main junto con la
+  siguiente revisión, no descartarlos ni reescribirlos.
+- La mejora independiente de búsqueda y la documentación de la decisión están
+  en `38518ca`. No se creó otro PR ni se hizo merge/deploy en esta continuación.
 
 ### Siguiente acción concreta
 
-1. Confirmar con DANE las condiciones para reutilizar y atribuir el anexo.
-2. Con esa respuesta, probar la importación con una base PostgreSQL local
-   desechable y el archivo oficial autorizado; aplicar la migración solo
-   mediante el flujo de release aprobado.
-3. Después de habilitar los datos, validar la consulta con productores en
-   móvil: claridad de mercado/unidad/fecha y utilidad de los filtros. Priorizar
-   la siguiente mejora con ese feedback, no expandir ahora esta entrega.
+1. Obtener confirmación escrita de DANE sobre reutilización, atribución y
+   restricciones del anexo diario por un canal oficial; esta sesión no envió
+   correo ni otra solicitud. Hasta recibirla, no solicitar archivos con precios
+   ni importar/publicar cotizaciones.
+2. Si se autoriza el uso, probar importación idempotente solo con anexo oficial
+   autorizado y PostgreSQL desechable; aplicar migración únicamente mediante el
+   flujo de release aprobado.
+3. Mientras los derechos se aclaran, priorizar el piloto de actualización de
+   precio y cantidad, sin cambiar el precio acordado en pedidos previos.
 
 ### Estado de la entrega
 
 - Rama: `siuuandres-referencias-precios-sipsa`, basada en `main`.
 - Commit de implementación: `9fe338d` (`feat: add SIPSA price references`).
-- Este registro de continuidad se añadirá como commit de documentación; el
-  árbol de trabajo quedará limpio al terminarlo.
-- CI: pendiente de crear el PR y consultar sus checks; despliegue: no realizado.
+- Commit de continuidad: `b1c8317` (`docs: record SIPSA verification checkpoint`).
+- Main remoto al verificar el estado: `844f885` (merge de #102).
+- Head de rama al verificar antes de esta etapa: `2c73463`, limpio; ese commit
+  y `68835e0` son posteriores al head integrado `b1c8317`.
+- CI: PR #102, ambos `validate` aprobados; producción: no desplegada.
+  Vercel generó el preview automáticamente.
+- Commit de mejora de esta etapa: `38518ca` (búsqueda combinada y decisión de
+  derechos documentada); verificación local pasó. No se creó PR para esta etapa.
+- Registro del incidente de consulta y bloqueo: `2153abd`. Al verificar ese
+  commit, la rama remota coincidía con HEAD y el árbol estaba limpio. La rama
+  conserva los commits `68835e0`, `2c73463` y `38518ca`; no se abrió otro PR ni
+  se hizo merge/deploy. No hay CI nuevo para estos commits de continuidad.
