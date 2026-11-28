@@ -16,7 +16,7 @@ La aplicación ya tiene cuentas y recuperación por Brevo, catálogo público, i
 
 **Razón para volver.** El productor puede actualizar lo que vende desde el celular. El comprador puede consultar una oferta útil antes de llamar o hacer un viaje.
 
-- En «Mis productos» el productor puede cambiar por separado el precio y la cantidad disponible desde cada tarjeta. El piloto debe validar estas acciones. Un cambio de cantidad conserva las reservas y la fecha del precio. Para ofertas antiguas sin historial de precio, el catálogo indica que la fecha no está disponible.
+- En «Mis productos» el productor puede cambiar por separado el precio y la cantidad disponible desde cada tarjeta, o marcar como agotada una oferta para detener pedidos nuevos con una acción. Las reservas existentes se conservan. El piloto debe validar estas acciones. Un cambio de cantidad conserva las reservas y la fecha del precio. Para ofertas antiguas sin historial de precio, el catálogo indica que la fecha no está disponible.
 - Mostrar también la fecha del precio en la tarjeta privada de «Mis productos», para que el productor identifique cuándo confirmó el dato antes de actualizar la oferta. Si es un registro antiguo sin fecha conocida, indicarlo explícitamente.
 - Validar pedido mínimo, unidad y presentación comercial con operaciones reales. Para un bulto de peso variable, indicar su peso acordado o cotizar en kilos. Confirmar con compradores qué datos necesitan sobre calidad y fecha disponible antes de convertirlos en campos obligatorios.
 - Explorar vigencia elegida por el productor y la opción «Consultar precio» si acuerdan el valor por llamada o mensaje. Definir con el piloto qué ocurre al vencer una oferta, cómo se confirma una cotización y cuándo se libera inventario antes de implementar esos flujos.
@@ -158,3 +158,23 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   commit, la rama remota coincidía con HEAD y el árbol estaba limpio. La rama
   conserva los commits `68835e0`, `2c73463` y `38518ca`; no se abrió otro PR ni
   se hizo merge/deploy. No hay CI nuevo para estos commits de continuidad.
+
+## Continuidad — actualización rápida de inventario (28 de noviembre de 2026)
+
+- Motivación comprobada en el flujo: las tarjetas de «Mis productos» ya ofrecen
+  cambio rápido de cantidad, pero para detener pedidos al agotarse una oferta
+  había que abrir «Cambiar cantidad disponible» y escribir `0`. El modelo ya
+  separa lo disponible de las reservas pendientes, y la acción existente
+  actualiza solo la cantidad disponible y revalida el catálogo.
+- Implementado «Marcar agotado» como acceso directo a esa misma acción, con
+  cantidad cero y aviso explícito de que las reservas no cambian. No agrega
+  consultas, migraciones, dependencias, servicios ni uso de cotizaciones SIPSA.
+- Pruebas focalizadas cubren que el acceso aparece solo en el formulario de
+  cantidad y envía cero.
+- Verificado en esta continuación: db:validate, db:generate, ESLint,
+  typecheck, 155 pruebas unitarias y build de producción. `npm test` requiere
+  un build disponible y pasó sus pruebas locales de política/seguridad; las
+  pruebas HTTP de producción se ejecutan contra el servidor construido. Integración
+  y E2E no se ejecutaron porque `TEST_DATABASE_URL` no está configurada para
+  una PostgreSQL local desechable. No se usó `DATABASE_URL` ni una base
+  compartida.

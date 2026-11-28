@@ -194,6 +194,8 @@ validación de webhooks antes de ofrecer confirmación automática; no se requie
 variables de entorno nuevas para los métodos actuales.
 
 Los productores administran sus productos y pueden publicarlos explícitamente.
+En «Mis productos», pueden marcar una oferta como agotada con una acción rápida:
+se detienen los pedidos nuevos y se conservan las reservas existentes.
 El catálogo público conserva visibles las ofertas publicadas con inventario
 disponible o reservado que tengan contacto aceptado y departamento y municipio
 válidos;
