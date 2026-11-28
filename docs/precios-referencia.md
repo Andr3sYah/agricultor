@@ -5,9 +5,11 @@
 La página pública `/referencias-precios` presenta la última observación por
 producto, variedad o presentación exacta, mercado y unidad. Permite filtrar por
 nombre, variedad, presentación, mercado, fechas y antigüedad; pagina los
-resultados en PostgreSQL. Un dato de más de 48 horas se identifica como
-antiguo. Si no hay observación para una combinación, no se completa con otro
-producto, mercado, fecha o unidad.
+resultados en PostgreSQL. El campo combinado de búsqueda revisa el nombre del
+producto y también las columnas separadas de variedad y presentación; los
+filtros específicos se conservan. Un dato de más de 48 horas se identifica
+como antiguo. Si no hay observación para una combinación, no se completa con
+otro producto, mercado, fecha o unidad.
 
 La consulta desde el formulario de producto es un enlace de solo lectura. No
 hay casilla de consentimiento, autocompletado del precio propio ni actualización
@@ -30,16 +32,52 @@ consulta nueva no las lee ni las modifica.
   límites; en ese caso guarda y muestra el rango. No convierte unidades ni
   presupone equivalencias.
 
-## Reutilización y datos
+## Reutilización y datos — revisión del 28 de noviembre de 2026
 
-La página del boletín enlaza los archivos, pero no se encontró en ella una
-licencia o condición explícita de reutilización del anexo. La sección oficial
-de [Transparencia y acceso a la información pública](https://www.dane.gov.co/index.php/servicios-al-ciudadano/tramites/transparencia-y-acceso-a-la-informacion-publica)
-indica cumplimiento de la Ley 1712 de 2014 y la Resolución 1519 de 2020, pero
-eso no aclara por sí solo las condiciones de reutilización de este archivo.
-Hasta confirmar esas condiciones, no se importan ni publican las cotizaciones
-reales del ejemplo. Las pruebas generan archivos sintéticos en memoria y no
-crean datos de demostración en la base.
+No se encontró una licencia o permiso explícito aplicable al anexo diario de
+precios:
+
+- La [página del componente mayorista SIPSA](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas)
+  publica enlaces a boletines y anexos diarios, pero no muestra términos de
+  licencia o reutilización junto a esos enlaces.
+- La [sección de transparencia del DANE](https://www.dane.gov.co/index.php/servicios-al-ciudadano/tramites/transparencia-y-acceso-a-la-informacion-publica)
+  declara que publica información en cumplimiento de la Ley 1712 de 2014 y la
+  Resolución 1519 de 2020; esa declaración general no nombra una licencia para
+  este anexo.
+- La página del DANE sobre [costos de reproducción](https://www.dane.gov.co/index.php/servicios-al-ciudadano/tramites/transparencia-y-acceso-a-la-informacion-publica/costos-de-reproduccion-de-la-informacion-publica-con-su-respectiva-motivacion)
+  dice que la información producida no tiene costo, salvo procesamientos a la
+  medida y publicaciones con costos de reproducción. Trata costos de acceso o
+  reproducción, no concede por sí misma permiso para republicar o reutilizar
+  cotizaciones.
+- La página de [instrumentos de gestión de información](https://www.dane.gov.co/index.php/servicios-al-ciudadano/tramites/transparencia-y-acceso-a-la-informacion-publica/instrumentos-de-gestion-de-informacion-publica)
+  enlaza el Esquema de publicación 2026, pero su descripción pública no
+  establece condiciones de licencia para los anexos SIPSA.
+- Como comprobación adicional de catálogo, las búsquedas oficiales del portal
+  de [Datos Abiertos Colombia](https://www.datos.gov.co/) para
+  [`SIPSADiario`](https://api.us.socrata.com/api/catalog/v1?domains=www.datos.gov.co&search_context=www.datos.gov.co&q=SIPSADiario&limit=5)
+  y
+  [`precios mayoristas diarios`](https://api.us.socrata.com/api/catalog/v1?domains=www.datos.gov.co&search_context=www.datos.gov.co&q=precios%20mayoristas%20diarios&limit=5)
+  no devolvieron conjuntos. La búsqueda más amplia de SIPSA devolvió
+  [registros geográficos de abastecimiento de 2013](https://www.datos.gov.co/d/5cz8-qmh5),
+  no el boletín diario de precios; su campo de licencia está vacío. Ese
+  resultado no determina los derechos del anexo diario.
+
+**Decisión:** los términos de reutilización siguen sin aclararse. No se
+importan, almacenan en la base ni publican cotizaciones reales hasta obtener
+confirmación escrita del DANE sobre reutilización, atribución y cualquier
+restricción. La etiqueta de atribución «DANE - SIPSA» no se considera por sí
+sola una licencia. No se envió ninguna solicitud de contacto. Las pruebas
+generan fixtures sintéticos en memoria y no crean datos de demostración en la
+base.
+
+Como incidente de verificación, el 28 de noviembre se hizo una única consulta
+con `web_fetch` al [boletín oficial del 27 de noviembre de 2026](https://www.dane.gov.co/files/operaciones/SIPSA/bol-SIPSADiario-27nov2026.pdf)
+para buscar avisos de derechos. La herramienta devolvió contenido PDF crudo;
+no se guardó un archivo en el repositorio, no se extrajeron cotizaciones y no
+se importó ni publicó dato alguno. La salida solo quedó como resultado
+temporal de la llamada. No se volverán a solicitar archivos con cotizaciones
+mientras los derechos no estén claros; la investigación posterior se limita a
+páginas oficiales de política y metadatos de catálogo.
 
 El producto conserva etiqueta, grupo, variedad/presentación si vienen en
 columnas separadas, mercado, unidad fuente, fecha observada, valor o rango,

@@ -19,11 +19,16 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-function whereFor(filters: SipsaReferenceFilters): Prisma.Sql {
+export function buildSipsaReferenceWhere(filters: SipsaReferenceFilters): Prisma.Sql {
   const conditions: Prisma.Sql[] = [];
   if (filters.product) {
+    const search = `%${escapeLike(filters.product)}%`;
     conditions.push(
-      Prisma.sql`"productName" ILIKE ${`%${escapeLike(filters.product)}%`} ESCAPE '\\'`,
+      Prisma.sql`(
+        "productName" ILIKE ${search} ESCAPE '\\'
+        OR "variety" ILIKE ${search} ESCAPE '\\'
+        OR "presentation" ILIKE ${search} ESCAPE '\\'
+      )`,
     );
   }
   if (filters.variety) {
@@ -100,7 +105,7 @@ export async function listSipsaReferences({
   page: number;
   now?: Date;
 }) {
-  const cte = latestCte(whereFor(filters));
+  const cte = latestCte(buildSipsaReferenceWhere(filters));
   const currentFilter = freshnessWhere(filters, now);
   const [countRows] = await prisma.$queryRaw<Array<{ total: bigint }>>(
     Prisma.sql`${cte}
