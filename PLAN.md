@@ -95,6 +95,12 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   Abiertos Colombia. No se encontró una licencia o permiso explícito aplicable
   al anexo diario; la evidencia y las URLs están registradas en la ficha. No se
   importó ni publicó ninguna cotización real. Los fixtures son sintéticos.
+- Trazabilidad: una sola consulta a [PDF oficial del 27 de noviembre](https://www.dane.gov.co/files/operaciones/SIPSA/bol-SIPSADiario-27nov2026.pdf)
+  devolvió contenido crudo. No se guardó un archivo en el repo ni se
+  extrajeron/importaron/publicaron cotizaciones; solo quedó la salida temporal
+  de la herramienta. No se volverán a solicitar archivos con precios hasta
+  aclarar derechos; la investigación posterior usa solo política oficial y
+  metadatos.
 - Mejora independiente sin datos reales: el texto combinado «Producto,
   variedad o presentación» busca ahora en los tres campos, incluyendo archivos
   compatibles que separan variedad/presentación. Se preserva el filtro
@@ -111,7 +117,8 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 
 - La revisión oficial no resolvió los derechos: la reutilización de precios
   reales queda bloqueada hasta recibir confirmación escrita de DANE sobre uso,
-  atribución y restricciones. No se ha enviado ninguna solicitud.
+  atribución y restricciones. No se ha enviado ninguna solicitud, ni se
+  volverán a solicitar archivos con cotizaciones mientras siga el bloqueo.
 - La migración está versionada, pero no aplicada. No se realizó despliegue.
 - [PR #102](https://github.com/Andr3sYah/agricultor/pull/102) se integró el
   28-11-2026 a las 15:46 UTC mediante `844f885`. GitHub registra como actor de
@@ -119,12 +126,15 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 - Los commits de continuidad `68835e0` y `2c73463` no quedaron dentro de #102.
   Se preservan en la rama de trabajo y se deben llevar a main junto con la
   siguiente revisión, no descartarlos ni reescribirlos.
+- La mejora independiente de búsqueda y la documentación de la decisión están
+  en `38518ca`. No se creó otro PR ni se hizo merge/deploy en esta continuación.
 
 ### Siguiente acción concreta
 
-1. Solicitar a DANE confirmación escrita sobre reutilización, atribución y
-   restricciones del anexo diario. Hasta recibirla, no importar/publicar
-   cotizaciones.
+1. Obtener confirmación escrita de DANE sobre reutilización, atribución y
+   restricciones del anexo diario por un canal oficial; esta sesión no envió
+   correo ni otra solicitud. Hasta recibirla, no solicitar archivos con precios
+   ni importar/publicar cotizaciones.
 2. Si se autoriza el uso, probar importación idempotente solo con anexo oficial
    autorizado y PostgreSQL desechable; aplicar migración únicamente mediante el
    flujo de release aprobado.
@@ -141,6 +151,8 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   y `68835e0` son posteriores al head integrado `b1c8317`.
 - CI: PR #102, ambos `validate` aprobados; producción: no desplegada.
   Vercel generó el preview automáticamente.
-- Estado durante esta continuación: cambios de documentación sobre derechos y
-  búsqueda combinada de producto/variedad/presentación, con pruebas; pendiente
-  de commit y verificación final de Git.
+- Commit de mejora de esta etapa: `38518ca` (búsqueda combinada y decisión de
+  derechos documentada); verificación local pasó. No se creó PR para esta etapa.
+- La rama remota del trabajo aún debe conservar los commits de continuidad
+  `68835e0`, `2c73463` y `38518ca`; verificar `git status` y el hash final al
+  cerrar esta actualización.

@@ -70,6 +70,15 @@ sola una licencia. No se envió ninguna solicitud de contacto. Las pruebas
 generan fixtures sintéticos en memoria y no crean datos de demostración en la
 base.
 
+Como incidente de verificación, el 28 de noviembre se hizo una única consulta
+con `web_fetch` al [boletín oficial del 27 de noviembre de 2026](https://www.dane.gov.co/files/operaciones/SIPSA/bol-SIPSADiario-27nov2026.pdf)
+para buscar avisos de derechos. La herramienta devolvió contenido PDF crudo;
+no se guardó un archivo en el repositorio, no se extrajeron cotizaciones y no
+se importó ni publicó dato alguno. La salida solo quedó como resultado
+temporal de la llamada. No se volverán a solicitar archivos con cotizaciones
+mientras los derechos no estén claros; la investigación posterior se limita a
+páginas oficiales de política y metadatos de catálogo.
+
 El producto conserva etiqueta, grupo, variedad/presentación si vienen en
 columnas separadas, mercado, unidad fuente, fecha observada, valor o rango,
 fuente y URL. La fuente se atribuye como «DANE - SIPSA». Antes de cargar datos
