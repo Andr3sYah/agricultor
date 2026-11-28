@@ -153,6 +153,7 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   Vercel generó el preview automáticamente.
 - Commit de mejora de esta etapa: `38518ca` (búsqueda combinada y decisión de
   derechos documentada); verificación local pasó. No se creó PR para esta etapa.
-- La rama remota del trabajo aún debe conservar los commits de continuidad
-  `68835e0`, `2c73463` y `38518ca`; verificar `git status` y el hash final al
-  cerrar esta actualización.
+- Registro del incidente de consulta y bloqueo: `2153abd`. Al verificar ese
+  commit, la rama remota coincidía con HEAD y el árbol estaba limpio. La rama
+  conserva los commits `68835e0`, `2c73463` y `38518ca`; no se abrió otro PR ni
+  se hizo merge/deploy. No hay CI nuevo para estos commits de continuidad.
