@@ -1580,6 +1580,13 @@ async function main(): Promise<void> {
       await producerPage.getByRole("checkbox", { name: /Confirmo que el enlace es de mi comercio/ }).check();
       await producerPage.getByRole("button", { name: "Guardar forma de pago" }).click();
       await expect(producerPage.getByText("Guardamos las instrucciones de pago.")).toBeVisible();
+      await expect.poll(async () => {
+        const saved = await database.orderExternalPayment.findUnique({
+          where: { orderId: acceptedOrder.id },
+          select: { method: true },
+        });
+        return saved?.method;
+      }).toBe("MERCADOPAGO");
       const savedMercadoPago = await database.orderExternalPayment.findUniqueOrThrow({
         where: { orderId: acceptedOrder.id },
         select: { method: true, externalUrl: true },
@@ -1596,6 +1603,13 @@ async function main(): Promise<void> {
       await producerPage.getByRole("checkbox", { name: /Confirmo que el enlace es de mi comercio/ }).check();
       await producerPage.getByRole("button", { name: "Guardar forma de pago" }).click();
       await expect(producerPage.getByText("Guardamos las instrucciones de pago.")).toBeVisible();
+      await expect.poll(async () => {
+        const saved = await database.orderExternalPayment.findUnique({
+          where: { orderId: acceptedOrder.id },
+          select: { method: true },
+        });
+        return saved?.method;
+      }).toBe("OTHER");
       await page.reload();
       await expect(externalPay).toHaveAttribute("href", "https://pagos.example.co/orden-e2e");
       await expect(page.getByText("Destino del enlace: pagos.example.co")).toBeVisible();
