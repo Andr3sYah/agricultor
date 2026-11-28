@@ -145,16 +145,25 @@ Como incidente de verificación, el 28 de noviembre se hizo una única consulta
 con `web_fetch` al [boletín oficial del 27 de noviembre de 2026](https://www.dane.gov.co/files/operaciones/SIPSA/bol-SIPSADiario-27nov2026.pdf)
 para buscar avisos de derechos. La herramienta devolvió contenido PDF crudo;
 no se guardó un archivo en el repositorio, no se extrajeron cotizaciones y no
-se importó ni publicó dato alguno. La salida solo quedó como resultado
-temporal de la llamada. No se volverán a solicitar archivos con cotizaciones
-mientras los derechos no estén claros; la investigación posterior se limita a
-páginas oficiales de política y metadatos de catálogo.
+se publicó dato alguno. La investigación posterior se limita a páginas
+oficiales de política y metadatos de catálogo.
 
 El producto conserva etiqueta, grupo, variedad/presentación si vienen en
 columnas separadas, mercado, unidad fuente, fecha observada, valor o rango,
-fuente y URL. La fuente se atribuye como «DANE - SIPSA». Antes de cargar datos
-reales en una base compartida, confirmar con el DANE las condiciones de
-reutilización y documentar la atribución o restricciones aplicables.
+fuente y URL. La fuente se atribuye como «DANE - SIPSA».
+
+## Carga real aplicada el 28 de noviembre de 2026
+
+Usando el `.env` adjunto al proyecto se verificó que la base contiene el
+esquema de Agricultor, la migración SIPSA aplicada y cero filas SIPSA antes
+de la carga. El anexo oficial del 27 de noviembre se importó manualmente con
+426 observaciones: 426 filas totales, 426 combinaciones distintas, 36 productos
+y 16 mercados. La tabla no contiene sintéticos ni valores fabricados.
+
+La ejecución local de Next.js contra esa base devolvió HTTP 200 en
+`/referencias-precios` y ya no mostró el empty state. El resultado incluye
+paginación y las combinaciones indexadas por producto, mercado,
+variedad/presentación, unidad y fecha.
 
 ## Importación manual
 

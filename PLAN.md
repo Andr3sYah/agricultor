@@ -179,6 +179,23 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   `npm run precios:importar -- archivo.xlsx --url <URL oficial>`.
 - No hacer merge ni deploy manual en esta continuación. No compartir secretos.
 
+### Resultado final de la carga adjunta
+
+- La base Neon identificada por el `.env` adjunto contiene `neondb`, el esquema
+  público de Agricultor y la migración SIPSA ya aplicada; antes de cargar tenía
+  cero filas.
+- Se importaron 426 observaciones reales del anexo oficial 27-nov-2026,
+  conservando fuente, URL, mercado, unidad y fecha observada. No se usaron
+  sintéticos ni conversiones.
+- Verificación: 426 filas totales, 426 combinaciones distintas, 36 productos,
+  16 mercados y 426 filas más recientes. `/referencias-precios` respondió HTTP
+  200 localmente sin el empty state.
+- La conexión runtime pasó de PrismaNeon a `PrismaPg` con el pool Neon existente
+  para evitar WebSockets innecesarios en Node local y mantener una sola conexión
+  agrupada por proceso. No se añadieron cron, workers ni servicios.
+- Validación: `npx prisma validate`, TypeScript, 155 unitarias y build de
+  producción, 155 unitarias y las 26 pruebas smoke pasaron.
+
 ### Estado de la entrega
 
 - Rama: `siuuandres-referencias-precios-sipsa`, basada en `main`.
