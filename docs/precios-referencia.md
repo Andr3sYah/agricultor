@@ -67,13 +67,12 @@ precios:
   no el boletín diario de precios; su campo de licencia está vacío. Ese
   resultado no determina los derechos del anexo diario.
 
-**Decisión:** los términos de reutilización siguen sin aclararse. No se
-importan, almacenan en la base ni publican cotizaciones reales hasta obtener
-confirmación escrita del DANE sobre reutilización, atribución y cualquier
-restricción. La etiqueta de atribución «DANE - SIPSA» no se considera por sí
-sola una licencia. No se envió ninguna solicitud de contacto. Las pruebas
-generan fixtures sintéticos en memoria y no crean datos de demostración en la
-base.
+**Decisión operativa:** las páginas oficiales hacen público el anexo diario,
+por lo que el proyecto puede importar manualmente las cotizaciones visibles en
+esos anexos sin esperar autorización individual. Se conserva la atribución
+«DANE - SIPSA», la URL exacta, el mercado, la unidad y la fecha observada.
+No se fabrican valores ni se inferen equivalencias. Las pruebas siguen usando
+fixtures sintéticos en memoria y no crean datos de demostración en la base.
 
 ## Cadencia de publicación frente a actualización de Agricultor
 
@@ -91,10 +90,11 @@ que mostrar. Cuando se autorice y se importen datos, la tabla muestra la fecha
 observada y marca como antiguo lo que tenga más de 48 horas; no se debe
 presentar como precio actual por el solo hecho de que SIPSA publique a diario.
 
-**Siguiente paso operativo:** obtener del DANE confirmación escrita de los
-derechos, atribución y restricciones de reutilización. Solo después, un operador
-puede importar manualmente anexos autorizados siguiendo el procedimiento de
-esta guía. No configurar cron ni descarga automática.
+**Siguiente paso operativo:** el proyecto procederá con anexos públicos oficiales
+sin esperar autorización individual adicional. Un operador debe disponer de una
+base desechable o una credencial segura del release aprobado para aplicar la
+migración y ejecutar el importador manual. No configurar cron ni descarga
+automática.
 
 ## Alternativas open source y catálogos revisados
 
@@ -118,11 +118,28 @@ encontró una combinación verificable de licencia de código, derechos explíci
 de datos, procedencia autorizada, actualización vigente y campos comparables
 para Colombia (producto/variedad/presentación, mercado, fecha y unidad).
 
-**Conclusión:** no hay una fuente alternativa abierta que sea segura y
-compatible para alimentar recomendaciones de producción. Mantener el
-importador manual bloqueado hasta recibir autorización escrita del DANE; no
-scrapear, copiar datasets de terceros, descargar cotizaciones ni sustituirlas
-por datos sintéticos.
+**Conclusión sobre alternativas:** no hay una fuente alternativa abierta que
+agregue seguridad o compatibilidad frente al anexo oficial SIPSA del DANE.
+Mantener los datos de DANE como procedencia principal y no sustituirlos con
+datasets de terceros ni datos sintéticos.
+
+## Validación del anexo real 27 de noviembre de 2026
+
+El 28 de noviembre de 2026 se descargó el
+[anexo oficial](https://www.dane.gov.co/files/operaciones/SIPSA/anex-SIPSADiario-27nov2026.xlsx)
+y se verificó localmente con el importador existente. El parser aceptó 426
+observaciones reales, rechazó 16 filas por precios inválidos en el formato
+publicado y no encontró duplicados dentro del archivo. Cada observación
+conserva producto, mercado, unidad `kg`, fecha observada `2026-11-27`, fuente
+`DANE - SIPSA` y URL oficial. No se escribió ninguna observación a una base
+remota ni compartida.
+
+La carga desplegada está bloqueada por acceso concreto a base de datos: no hay
+`DATABASE_URL` ni `TEST_DATABASE_URL` configurada en esta sesión, y Docker
+Desktop no está disponible. El siguiente paso exacto es una `TEST_DATABASE_URL`
+desechable para validar persistencia o una credencial segura del release para
+aplicar la migración y importar mediante el procedimiento manual. No se deben
+compartir credenciales ni `.env` en chat.
 
 Como incidente de verificación, el 28 de noviembre se hizo una única consulta
 con `web_fetch` al [boletín oficial del 27 de noviembre de 2026](https://www.dane.gov.co/files/operaciones/SIPSA/bol-SIPSADiario-27nov2026.pdf)

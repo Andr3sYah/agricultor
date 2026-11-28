@@ -133,8 +133,9 @@ El anexo diario comprobado publica cotizaciones en COP/kg para 16 mercados,
 con nombres de producto que conservan las variedades/presentaciones y marca
 `n.d.` cuando no hay observación. No publica rangos mínimos y máximos. No se
 encontró una licencia explícita de reutilización del archivo: no se importaron
-precios reales y las pruebas usan datos sintéticos. Antes de cargar datos reales
-en una base compartida, confirma las condiciones de reutilización con DANE.
+precios reales y las pruebas usan datos sintéticos. Esta sesión no encontró una
+licencia explícita en la página, pero el anexo público es la fuente que
+Agricultor puede importar manualmente bajo la decisión operativa del proyecto.
 La importación es manual, no descarga archivos ni corre en cron o Vercel; su
 formato, límites y procedimiento están en
 [`docs/precios-referencia.md`](docs/precios-referencia.md).

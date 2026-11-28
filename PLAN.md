@@ -21,7 +21,7 @@ La aplicación ya tiene cuentas y recuperación por Brevo, catálogo público, i
 - Validar pedido mínimo, unidad y presentación comercial con operaciones reales. Para un bulto de peso variable, indicar su peso acordado o cotizar en kilos. Confirmar con compradores qué datos necesitan sobre calidad y fecha disponible antes de convertirlos en campos obligatorios.
 - Explorar vigencia elegida por el productor y la opción «Consultar precio» si acuerdan el valor por llamada o mensaje. Definir con el piloto qué ocurre al vencer una oferta, cómo se confirma una cotización y cuándo se libera inventario antes de implementar esos flujos.
 - Mantener el precio manual bajo control del productor. Al confirmar un pedido, ambas partes deben ver la cantidad, unidad, precio acordado y total. Una edición posterior de la oferta solo aplica a nuevas operaciones. Si cambia antes de solicitar, el comprador revisa el nuevo dato.
-- Primera versión SIPSA implementada: página de referencias filtrable y paginada, enlace de consulta de solo lectura junto al precio, tabla de observaciones por combinación exacta y un importador local idempotente. El anexo diario comprobado del 27 de noviembre de 2026 contiene un valor en COP/kg por producto y mercado, 16 mercados, etiquetas de variedad/presentación y `n.d.` para ausencias; no publica rangos mínimos y máximos. No se convierte la unidad ni se infieren equivalencias. La página identifica datos de más de 48 horas como antiguos y mantiene el precio del productor bajo su control. La revisión de fuentes oficiales no encontró permiso/licencia explícitos para reutilizar las cotizaciones; no se importan ni publican datos reales hasta confirmación escrita de DANE. La búsqueda de catálogo encontró conjuntos SIPSA geográficos de 2013, no el anexo diario de precios, y no resuelve sus derechos. Detalle, URLs y evidencia en [`docs/precios-referencia.md`](docs/precios-referencia.md).
+- Primera versión SIPSA implementada: página de referencias filtrable y paginada, enlace de consulta de solo lectura junto al precio, tabla de observaciones por combinación exacta y un importador local idempotente. El anexo diario comprobado del 27 de noviembre de 2026 contiene un valor en COP/kg por producto y mercado, 16 mercados, etiquetas de variedad/presentación y `n.d.` para ausencias; no publica rangos mínimos y máximos. No se convierte la unidad ni se infieren equivalencias. La página identifica datos de más de 48 horas como antiguos y mantiene el precio del productor bajo su control. El proyecto decidió proceder con los anexos públicos oficiales sin requerir autorización individual adicional. La búsqueda de catálogo encontró conjuntos SIPSA geográficos de 2013, no el anexo diario de precios. Detalle, URLs y evidencia en [`docs/precios-referencia.md`](docs/precios-referencia.md).
 
 ## 2. Pedido y entrega coordinados por el negocio
 
@@ -118,10 +118,16 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 
 ### En curso, bloqueos y decisiones
 
-- La revisión oficial no resolvió los derechos: la reutilización de precios
-  reales queda bloqueada hasta recibir confirmación escrita de DANE sobre uso,
-  atribución y restricciones. No se ha enviado ninguna solicitud, ni se
-  volverán a solicitar archivos con cotizaciones mientras siga el bloqueo.
+- El proyecto decidió continuar con los anexos públicos SIPSA sin exigir
+  autorización individual adicional. No se requiere API key ni solicitud
+  separada al DANE.
+- El anexo oficial del 27 de noviembre de 2026 se descargó y validó el 28 de
+  noviembre: el parser aceptó 426 observaciones reales y rechazó 16 filas por
+  precio inválido en el formato publicado. No se importó ni publicó dato real
+  a una base compartida.
+- El único bloqueo concreto observado es de acceso a base de datos: no hay
+  `DATABASE_URL` ni `TEST_DATABASE_URL` en esta sesión y Docker Desktop no está
+  disponible. No se usó una base remota ni se revelaron credenciales.
 - La migración está versionada, pero no aplicada. No se realizó despliegue.
 - [PR #102](https://github.com/Andr3sYah/agricultor/pull/102) se integró el
   28-11-2026 a las 15:46 UTC mediante `844f885`. GitHub registra como actor de
@@ -134,15 +140,41 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 
 ### Siguiente acción concreta
 
-1. Obtener confirmación escrita de DANE sobre reutilización, atribución y
-   restricciones del anexo diario por un canal oficial; esta sesión no envió
-   correo ni otra solicitud. Hasta recibirla, no solicitar archivos con precios
-   ni importar/publicar cotizaciones.
-2. Si se autoriza el uso, probar importación idempotente solo con anexo oficial
-   autorizado y PostgreSQL desechable; aplicar migración únicamente mediante el
-   flujo de release aprobado.
-3. Mientras los derechos se aclaran, priorizar el piloto de actualización de
-   precio y cantidad, sin cambiar el precio acordado en pedidos previos.
+1. Proporcionar a la sesión una `TEST_DATABASE_URL` local desechable o abrir
+   Docker Desktop en este equipo para validar las 426 observaciones oficiales
+   contra PostgreSQL sin tocar Neon ni producción.
+2. Una vez validado, usar una `DATABASE_URL` segura del release aprobado para
+   aplicar la migración ya versionada y ejecutar el importador idempotente con
+   el anexo oficial 27 de noviembre de 2026.
+3. No imprimir ni compartir credenciales; el único paso concreto que falta para
+   cargar la instancia desplegada es acceso confirmado a su base o migración
+   ejecutada por el flujo de release aprobado.
+
+## Continuidad — carga pública SIPSA real (28 de noviembre de 2026)
+
+### Hecho y verificado
+
+- El anexo oficial SIPSA del 27 de noviembre de 2026 fue descargado mediante
+  HTTPS desde `dane.gov.co` y parseado con el importador existente. Se aceptaron
+  426 observaciones reales y se rechazaron 16 filas por precio inválido.
+- Las observaciones conservan producto, mercado, unidad `kg`, fecha
+  `2026-11-27`, fuente `DANE - SIPSA` y URL exacta. No se descargó ni publicó
+  un archivo en el repositorio final; no se fabricaron datos.
+- No hay `DATABASE_URL`, `TEST_DATABASE_URL` ni Docker local disponible. Por
+  tanto no fue seguro ni posible persistir las 426 filas en una base
+  desechable o compartida.
+- No hay API key adicional requerida. El importador es manual y no configura
+  descarga automática ni cron.
+- Validación: ESLint, TypeScript, 155 pruebas unitarias y build de producción
+  pasaron. El smoke se volvió a ejecutar después del build y pasó 26/26.
+
+### Limitación y siguiente paso
+
+- El único paso concreto que falta es acceso seguro a PostgreSQL: una
+  `TEST_DATABASE_URL` desechable para validar persistencia o una credencial
+  aprobada del entorno de release para aplicar la migración y ejecutar
+  `npm run precios:importar -- archivo.xlsx --url <URL oficial>`.
+- No hacer merge ni deploy manual en esta continuación. No compartir secretos.
 
 ### Estado de la entrega
 
@@ -226,12 +258,15 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
 
 ### Bloqueos y siguiente paso
 
-- La reutilización de cotizaciones reales continúa bloqueada hasta obtener
-  confirmación escrita del DANE sobre uso, atribución y restricciones. No se
-  solicitaron ni descargaron anexos de precios durante esta revisión.
-- Después de la autorización, un operador puede importar manualmente anexos
-  autorizados y registrar la fecha observada; no habilitar sincronización
-  automática sin revisión separada de permisos y costos.
+- El proyecto decidió usar los anexos públicos SIPSA sin bloqueo de autorización
+  individual. No se requieren API keys. No se solicitaron cotizaciones a
+  terceros ni se usaron datos sintéticos.
+- El anexo oficial del 27 de noviembre de 2026 fue descargado y parseado:
+  426 observaciones aceptadas y 16 filas rechazadas por precio inválido. No se
+  escribió la información a una base compartida.
+- Bloqueo concreto: no hay `DATABASE_URL`, `TEST_DATABASE_URL` ni Docker activo
+  en esta sesión. El siguiente paso exacto es validar con PostgreSQL desechable
+  o aplicar el release con una credencial segura del entorno aprobado.
 - Rama: `siuuandres-poblar-referencias-precios`; base `main` actualizada hasta
   `8a54fd3` al comenzar. Commit de implementación: `2b2bd94`
   (`clarify SIPSA reference update cadence`); tests locales se volvieron a
