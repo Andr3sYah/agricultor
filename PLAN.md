@@ -231,8 +231,10 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   autorizados y registrar la fecha observada; no habilitar sincronización
   automática sin revisión separada de permisos y costos.
 - Rama: `siuuandres-poblar-referencias-precios`; base `main` actualizada hasta
-  `8a54fd3`. Cambios locales aún sin commit; CI y despliegue no ejecutados.
-  No se abrió PR ni se hizo merge/deploy. El PR abierto #106 es de enlaces de
-  pago y no forma parte de este trabajo. Árbol de trabajo con cambios en
-  `PLAN.md`, `README.md`, `docs/precios-referencia.md` y
-  `src/app/referencias-precios/page.tsx`.
+  `8a54fd3` al comenzar. Commit de implementación: `2b2bd94`
+  (`clarify SIPSA reference update cadence`); tests locales se volvieron a
+  verificar sobre ese commit. La cuenta activa comprobada con `gh api user`
+  fue `siuuAndres`. [PR #107](https://github.com/Andr3sYah/agricultor/pull/107)
+  está abierto contra `main`. En la última consulta de checks, la validación
+  de GitHub seguía en curso y el check de comentarios de Vercel pasó. No se
+  hizo merge ni deploy. El PR #106 de enlaces de pago es independiente.
