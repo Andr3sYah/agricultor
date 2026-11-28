@@ -20,6 +20,11 @@ consulta nueva no las lee ni las modifica.
 ## Fuente inspeccionada
 
 - Página oficial: [DANE, componente de precios mayoristas SIPSA](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas).
+- La página oficial se titula «Componente precios mayoristas - SIPSA - diario».
+  Su calendario de noviembre de 2026 muestra boletines y anexos en días de
+  publicación, y marca explícitamente sábados, domingos y festivos sin
+  publicación. La frecuencia de la fuente no implica actualización automática
+  en Agricultor.
 - Anexo comprobado: [27 de noviembre de 2026, XLSX diario](https://www.dane.gov.co/files/operaciones/SIPSA/anex-SIPSADiario-27nov2026.xlsx).
 - El anexo contiene una hoja «Boletín diario», fecha «Viernes 27 de noviembre
   de 2026», grupos de productos, nombres publicados, mercados en columnas
@@ -69,6 +74,55 @@ restricción. La etiqueta de atribución «DANE - SIPSA» no se considera por s�
 sola una licencia. No se envió ninguna solicitud de contacto. Las pruebas
 generan fixtures sintéticos en memoria y no crean datos de demostración en la
 base.
+
+## Cadencia de publicación frente a actualización de Agricultor
+
+La [página oficial SIPSA del DANE](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas)
+identifica el componente como diario. En su calendario de noviembre de 2026,
+los días con publicación enlazan boletín y anexo; sábados, domingos y festivos
+indican expresamente que no se realiza publicación. Esto describe la cadencia
+de la fuente, no la de esta aplicación.
+
+Agricultor no descarga anexos ni se actualiza diariamente: la importación es
+manual por un operador y queda detenida hasta recibir autorización escrita del
+DANE para reutilizar las cotizaciones. Actualmente la página desplegada no
+tiene observaciones cargadas, por lo que no hay precios ni fecha de observación
+que mostrar. Cuando se autorice y se importen datos, la tabla muestra la fecha
+observada y marca como antiguo lo que tenga más de 48 horas; no se debe
+presentar como precio actual por el solo hecho de que SIPSA publique a diario.
+
+**Siguiente paso operativo:** obtener del DANE confirmación escrita de los
+derechos, atribución y restricciones de reutilización. Solo después, un operador
+puede importar manualmente anexos autorizados siguiendo el procedimiento de
+esta guía. No configurar cron ni descarga automática.
+
+## Alternativas open source y catálogos revisados
+
+Se revisaron metadatos de repositorios y catálogos, no archivos de cotizaciones.
+La licencia del software se comprobó por separado de los derechos de cualquier
+dataset que el proyecto pueda incluir o consultar:
+
+| Candidato | Evidencia revisada | Evaluación para Agricultor |
+| --- | --- | --- |
+| [Henrysie19/sipsa_app](https://github.com/Henrysie19/sipsa_app) | El README describe datos SIPSA-DANE de 2013–2025 y predicciones; lista un archivo consolidado Parquet. GitHub no reporta licencia (`license: null`; endpoint de licencia 404) y el repositorio no muestra archivo `LICENSE`. | Contexto colombiano y mayorista plausible, pero no hay licencia del código ni permiso de reutilización del dataset verificado. La fecha final 2025 tampoco sirve como fuente actual en noviembre de 2026. No se descargó ni inspeccionó el Parquet. Sin API documentada. No reutilizar. |
+| [alemora-dev/mercado-justo](https://github.com/alemora-dev/mercado-justo) | El README declara SIPSA como fuente; GitHub no reporta licencia (`license: null`; endpoint de licencia 404) y no muestra archivo `LICENSE`. No documenta cadencia, esquema de productos/unidades ni endpoint de datos. | No acredita licencia del código ni derechos del dato subyacente; tampoco permite verificar fecha, granularidad o compatibilidad. No reutilizar ni tratar la afirmación «open data» como autorización suficiente. |
+| [Catálogo de Datos Abiertos Colombia: búsqueda `SIPSADiario`](https://api.us.socrata.com/api/catalog/v1?domains=www.datos.gov.co&search_context=www.datos.gov.co&q=SIPSADiario&limit=5) | La búsqueda de catálogo devolvió cero conjuntos. | No hay un conjunto catalogado por ese identificador que sirva como endpoint con licencia/metadatos comprobables. |
+| [Catálogo de Datos Abiertos Colombia: búsqueda “precios mayoristas”](https://api.us.socrata.com/api/catalog/v1?domains=www.datos.gov.co&search_context=www.datos.gov.co&q=precios%20mayoristas&limit=5) | Los primeros resultados revisados son contratos del Mercado Mayorista de Energía y sus proyecciones; el catálogo los clasifica bajo Minas y Energía y su campo de licencia está vacío. | No corresponde a precios agrícolas ni a mercados mayoristas de alimentos; además no declara licencia. No mezclar ni reutilizar. |
+
+El repositorio [`sipsa_app`](https://github.com/Henrysie19/sipsa_app) es un
+ejemplo de software que afirma trabajar con SIPSA, no una autorización oficial
+ni una API licenciada de DANE. Una licencia de código, si el autor la añadiera,
+solo cubriría el código sujeto a esa licencia: no aclararía los derechos sobre
+cotizaciones DANE incorporadas o derivadas. En los candidatos revisados no se
+encontró una combinación verificable de licencia de código, derechos explícitos
+de datos, procedencia autorizada, actualización vigente y campos comparables
+para Colombia (producto/variedad/presentación, mercado, fecha y unidad).
+
+**Conclusión:** no hay una fuente alternativa abierta que sea segura y
+compatible para alimentar recomendaciones de producción. Mantener el
+importador manual bloqueado hasta recibir autorización escrita del DANE; no
+scrapear, copiar datasets de terceros, descargar cotizaciones ni sustituirlas
+por datos sintéticos.
 
 Como incidente de verificación, el 28 de noviembre se hizo una única consulta
 con `web_fetch` al [boletín oficial del 27 de noviembre de 2026](https://www.dane.gov.co/files/operaciones/SIPSA/bol-SIPSADiario-27nov2026.pdf)
