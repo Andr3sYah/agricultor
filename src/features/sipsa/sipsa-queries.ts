@@ -1,0 +1,130 @@
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
+import type { SipsaPriceTableRow } from "./sipsa-price-table";
+import { SIPSA_PRICE_FRESHNESS_HOURS } from "./sipsa-prices";
+
+export const SIPSA_PAGE_SIZE = 25;
+
+export type SipsaReferenceFilters = {
+  product: string;
+  variety: string;
+  presentation: string;
+  market: string;
+  from: Date | null;
+  through: Date | null;
+  freshness: "all" | "recent" | "stale";
+};
+
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+function whereFor(filters: SipsaReferenceFilters): Prisma.Sql {
+  const conditions: Prisma.Sql[] = [];
+  if (filters.product) {
+    conditions.push(
+      Prisma.sql`"productName" ILIKE ${`%${escapeLike(filters.product)}%`} ESCAPE '\\'`,
+    );
+  }
+  if (filters.variety) {
+    conditions.push(
+      Prisma.sql`"variety" ILIKE ${`%${escapeLike(filters.variety)}%`} ESCAPE '\\'`,
+    );
+  }
+  if (filters.presentation) {
+    conditions.push(
+      Prisma.sql`"presentation" ILIKE ${`%${escapeLike(filters.presentation)}%`} ESCAPE '\\'`,
+    );
+  }
+  if (filters.market) conditions.push(Prisma.sql`"market" = ${filters.market}`);
+  if (filters.from) conditions.push(Prisma.sql`"observedAt" >= ${filters.from}`);
+  if (filters.through) conditions.push(Prisma.sql`"observedAt" <= ${filters.through}`);
+  return conditions.length ? Prisma.join(conditions, " AND ") : Prisma.sql`TRUE`;
+}
+
+function freshnessWhere(filters: SipsaReferenceFilters, now: Date): Prisma.Sql {
+  if (filters.freshness === "all") return Prisma.empty;
+  const threshold = new Date(
+    now.getTime() - SIPSA_PRICE_FRESHNESS_HOURS * 60 * 60 * 1000,
+  );
+  return filters.freshness === "recent"
+    ? Prisma.sql`WHERE "observedAt" >= ${threshold}`
+    : Prisma.sql`WHERE "observedAt" < ${threshold}`;
+}
+
+function latestCte(where: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`
+    WITH latest AS (
+      SELECT DISTINCT ON (
+        "productName", "market", "variety", "presentation", "unit"
+      )
+        "id", "productName", "sourceCategory", "variety", "presentation",
+        "market", "unit", "priceCOP", "minPriceCOP", "maxPriceCOP",
+        "source", "sourceUrl", "observedAt"
+      FROM "SipsaPriceReference"
+      WHERE ${where}
+      ORDER BY
+        "productName", "market", "variety", "presentation", "unit",
+        "observedAt" DESC
+    )
+  `;
+}
+
+export async function getSipsaReferenceOptions() {
+  const [products, markets] = await Promise.all([
+    prisma.$queryRaw<Array<{ productName: string }>>`
+      SELECT DISTINCT "productName"
+      FROM "SipsaPriceReference"
+      ORDER BY "productName"
+      LIMIT 2000
+    `,
+    prisma.$queryRaw<Array<{ market: string }>>`
+      SELECT DISTINCT "market"
+      FROM "SipsaPriceReference"
+      ORDER BY "market"
+      LIMIT 500
+    `,
+  ]);
+  return {
+    products: products.map(({ productName }) => productName),
+    markets: markets.map(({ market }) => market),
+  };
+}
+
+export async function listSipsaReferences({
+  filters,
+  page,
+  now = new Date(),
+}: {
+  filters: SipsaReferenceFilters;
+  page: number;
+  now?: Date;
+}) {
+  const cte = latestCte(whereFor(filters));
+  const currentFilter = freshnessWhere(filters, now);
+  const [countRows] = await prisma.$queryRaw<Array<{ total: bigint }>>(
+    Prisma.sql`${cte}
+      SELECT COUNT(*)::bigint AS "total"
+      FROM latest
+      ${currentFilter}
+    `,
+  );
+  const total = Number(countRows?.total ?? BigInt(0));
+  const totalPages = Math.max(1, Math.ceil(total / SIPSA_PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const offset = (currentPage - 1) * SIPSA_PAGE_SIZE;
+  const rows = await prisma.$queryRaw<SipsaPriceTableRow[]>(
+    Prisma.sql`${cte}
+      SELECT *
+      FROM latest
+      ${currentFilter}
+      ORDER BY
+        "productName", "variety" NULLS FIRST, "presentation" NULLS FIRST,
+        "market", "unit"
+      LIMIT ${SIPSA_PAGE_SIZE}
+      OFFSET ${offset}
+    `,
+  );
+
+  return { rows, total, currentPage, totalPages };
+}

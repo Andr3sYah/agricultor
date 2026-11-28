@@ -107,6 +107,7 @@ export default async function AccountPage({
               <Link className={secondary} href="/mi-cuenta/agenda#farm-activities-title">Abrir mi agenda</Link>
               <Link className={secondary} href="/mi-cuenta/conversor">Abrir conversor</Link>
               <Link className={secondary} href="/mi-cuenta/calculadora">Calcular costos y margen</Link>
+              <Link className={secondary} href="/referencias-precios">Consultar precios de referencia</Link>
             </div>
           </section>
         )}

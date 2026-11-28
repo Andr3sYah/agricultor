@@ -182,6 +182,26 @@ model ProductPriceChange {
   @@index([actorId, appliedAt])
 }
 
+model SipsaPriceReference {
+  id              String   @id @default(cuid())
+  fingerprint     String   @unique @db.VarChar(64)
+  productName     String   @db.VarChar(120)
+  sourceCategory  String?  @db.VarChar(100)
+  variety         String?  @db.VarChar(120)
+  presentation    String?  @db.VarChar(120)
+  market          String   @db.VarChar(120)
+  unit            String   @db.VarChar(30)
+  priceCOP        Int?
+  minPriceCOP     Int?
+  maxPriceCOP     Int?
+  source          String   @db.VarChar(40)
+  sourceUrl       String   @db.VarChar(2048)
+  observedAt      DateTime @db.Date
+  importedAt      DateTime @default(now()) @db.Timestamp(3)
+
+  @@index([productName, market, variety, presentation, unit, observedAt(sort: Desc)])
+}
+
 model Favorite {
   userId    String
   productId String

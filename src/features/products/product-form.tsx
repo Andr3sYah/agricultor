@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { createProduct, updateProduct, type ProductFormState } from "./product-actions";
 import { readProductDraft, writeProductDraft } from "./product-draft";
 import { ProductPhotoUploader } from "./product-photo-uploader";
@@ -266,9 +267,17 @@ export function ProductForm({
       </div>
       {pricingType === "FIXED" && (
         <div>
-          <label className="block text-sm font-medium" htmlFor="priceCOP">
-            Precio en pesos por unidad (COP)
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="block text-sm font-medium" htmlFor="priceCOP">
+              Precio en pesos por unidad (COP)
+            </label>
+            <Link
+              className="text-sm font-semibold text-emerald-900 underline underline-offset-2"
+              href={`/referencias-precios?producto=${encodeURIComponent(product?.name ?? values?.name ?? "")}`}
+            >
+              Consultar precio de referencia
+            </Link>
+          </div>
           <input
             aria-describedby={state.fieldErrors?.priceCOP ? "price-hint price-error" : "price-hint"}
             aria-invalid={Boolean(state.fieldErrors?.priceCOP)}
