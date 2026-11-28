@@ -20,7 +20,7 @@ La aplicación ya tiene cuentas y recuperación por Brevo, catálogo público, i
 - Validar pedido mínimo, unidad y presentación comercial con operaciones reales. Para un bulto de peso variable, indicar su peso acordado o cotizar en kilos. Confirmar con compradores qué datos necesitan sobre calidad y fecha disponible antes de convertirlos en campos obligatorios.
 - Explorar vigencia elegida por el productor y la opción «Consultar precio» si acuerdan el valor por llamada o mensaje. Definir con el piloto qué ocurre al vencer una oferta, cómo se confirma una cotización y cuándo se libera inventario antes de implementar esos flujos.
 - Mantener el precio manual bajo control del productor. Al confirmar un pedido, ambas partes deben ver la cantidad, unidad, precio acordado y total. Una edición posterior de la oferta solo aplica a nuevas operaciones. Si cambia antes de solicitar, el comprador revisa el nuevo dato.
-- Evaluar SIPSA como referencia optativa por producto, mercado, unidad y fecha. La investigación encontró un XLSX diario con cotizaciones en 11 mercados y una observación en COP/kg por mercado y día, pero no una licencia de reutilización automatizada confirmada ni equivalencias validadas entre producto, unidad y mercado. Los clones OSS del mismo feed no son fuentes independientes. Mantener el precio manual y su historial auditable; no habilitar auto-feed ni servicios pagos hasta validar una fuente gratuita/legal y equivalencias. [DANE, boletín diario SIPSA](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas)
+- Primera versión SIPSA implementada: página de referencias filtrable y paginada, enlace de consulta de solo lectura junto al precio, tabla de observaciones por combinación exacta y un importador local idempotente. El anexo diario comprobado del 27 de noviembre de 2026 contiene un valor en COP/kg por producto y mercado, 16 mercados, etiquetas de variedad/presentación y `n.d.` para ausencias; no publica rangos mínimos y máximos. No se convierte la unidad ni se infieren equivalencias. La página identifica datos de más de 48 horas como antiguos y mantiene el precio del productor bajo su control. La licencia/condiciones de reutilización del archivo no quedaron explícitas en la fuente; las pruebas usan fixtures sintéticos y no se importó el anexo real. Antes de cargar datos reales en una base compartida, confirmar con DANE la reutilización y atribución aplicables. Detalle y fuente exacta en [`docs/precios-referencia.md`](docs/precios-referencia.md).
 
 ## 2. Pedido y entrega coordinados por el negocio
 
@@ -77,3 +77,49 @@ Propuesta para el piloto: transferencia directa o contra entrega, según lo que 
 Medir en el piloto cuánto tarda publicar o actualizar una oferta desde el celular, cuántas solicitudes llegan con cantidad y precio entendidos, cuántas llegan a recepción confirmada y por qué se cae cada operación. Revisar también si los participantes vuelven al inventario o a las herramientas sin que alguien les recuerde. Acordar metas después de observar una primera ronda.
 
 Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos móviles. Cada cambio de código debe pasar lint, typecheck, unitarias, smoke y build de producción. Ejecutar integración y E2E solo con PostgreSQL local desechable. Posponer pagos integrados, nuevos roles, integraciones sociales, sincronización sin conexión y automatización de precios hasta acordar su alcance y validación.
+
+## Continuidad — Referencias SIPSA (28 de noviembre de 2026)
+
+### Hecho y verificado
+
+- Implementados importador manual idempotente, consulta paginada en PostgreSQL,
+  tabla pública de referencias y enlace de solo lectura junto al precio propio.
+  Archivos principales: `src/features/sipsa/`, `scripts/import-sipsa-prices.ts`,
+  `src/app/referencias-precios/page.tsx`, `src/features/products/product-form.tsx`,
+  `prisma/schema.prisma` y
+  `prisma/migrations/20261128000000_sipsa_price_references/migration.sql`.
+- Documentación de fuente, formato y reutilización: `docs/precios-referencia.md`;
+  guía de importación en `README.md`. La observación oficial fue inspeccionada,
+  pero no se importó ni se publicó porque no se aclararon sus condiciones de
+  reutilización. Los fixtures de pruebas son sintéticos.
+- Verificado: 151 pruebas unitarias, 26 pruebas smoke/política, ESLint,
+  TypeScript, validación Prisma y build de producción.
+- Integración/E2E con PostgreSQL no ejecutada: `TEST_DATABASE_URL` no está
+  configurada; no se usó `DATABASE_URL` ni una base compartida. El build usó
+  únicamente valores locales de marcador.
+
+### En curso, bloqueos y decisiones
+
+- Esta primera versión está lista para revisión. La publicación de precios
+  reales queda bloqueada hasta confirmar con DANE las condiciones y atribución
+  de reutilización.
+- La migración está versionada, pero no aplicada. No se realizó despliegue.
+- CI de GitHub aún no está verificado; se reportará el estado del PR después de
+  crearlo y consultar sus checks.
+
+### Siguiente acción concreta
+
+1. Confirmar con DANE las condiciones para reutilizar y atribuir el anexo.
+2. Con esa respuesta, probar la importación con una base PostgreSQL local
+   desechable y el archivo oficial autorizado; aplicar la migración solo
+   mediante el flujo de release aprobado.
+3. Después de habilitar los datos, validar la consulta con productores en
+   móvil: claridad de mercado/unidad/fecha y utilidad de los filtros. Priorizar
+   la siguiente mejora con ese feedback, no expandir ahora esta entrega.
+
+### Estado de la entrega
+
+- Rama: `siuuandres-referencias-precios-sipsa`, basada en `main`.
+- Commit de implementación: pendiente de crear.
+- Árbol de trabajo: con cambios de esta entrega, aún sin commit.
+- CI: pendiente de PR; despliegue: no realizado.

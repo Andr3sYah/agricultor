@@ -114,27 +114,24 @@ Mientras falte la migración o para precios antiguos sin fecha, se muestra
 «Fecha del precio no disponible». Actualiza las bases con las migraciones
 versionadas, que instalan también el registro automático de esta fecha.
 
-En «Mis productos» el vendedor puede activar o desactivar la revisión manual de
-referencias para cada producto. Activarla requiere consentimiento explícito,
-pero solo habilita revisión manual: no hay feed conectado ni actualizaciones
-automáticas. El boletín diario SIPSA de DANE publica una observación mayorista
-por producto y mercado en COP/kg, omite días sin publicación y no constituye un
-rango de precios de transacción. No se encontró una segunda fuente comparable e
-independiente ni una licencia explícita y verificable para reutilizar un feed
-automatizado; el vendedor debe consultar la fuente oficial y confirmar
-manualmente cualquier cambio. La preferencia no bloquea pedidos de ofertas con
-precio ingresado manualmente. El precio publicado se presenta como referencia
-del productor, no como una cotización oficial ni una garantía.
-La fuente consultable es el [boletín diario de precios mayoristas de SIPSA](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas).
-No hay descarga automática ni cron de precios: la programación de Vercel Hobby
-admite como máximo una ejecución diaria, con precisión horaria de ±59 minutos;
-no se habilita un servicio de pago para actualizar referencias.
-La exploración encontró un XLSX diario de SIPSA con cotizaciones para 11
-mercados y una observación en COP/kg por mercado y día. La licencia para
-reutilización automatizada y la equivalencia de producto, unidad y mercado aún
-no están verificadas; copias OSS del mismo feed no son fuentes independientes.
-Por eso se conserva la revisión manual auditable hasta validar una fuente
-gratuita y legal y su equivalencia.
+El formulario de producto enlaza a **Consultar precio de referencia** junto al
+precio propio, sin casillas ni cambios automáticos. La página pública
+[/referencias-precios](/referencias-precios) conserva producto, mercado, fecha,
+fuente y unidad; no convierte unidades ni sustituye el valor que escribe el
+productor. Las observaciones de más de 48 horas se identifican como antiguas.
+Los campos de preferencia antiguos permanecen en la base por compatibilidad,
+pero ya no se usan en la interfaz.
+
+La fuente consultada es el [componente de precios mayoristas SIPSA del DANE](https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/componente-precios-mayoristas).
+El anexo diario comprobado publica cotizaciones en COP/kg para 16 mercados,
+con nombres de producto que conservan las variedades/presentaciones y marca
+`n.d.` cuando no hay observación. No publica rangos mínimos y máximos. No se
+encontró una licencia explícita de reutilización del archivo: no se importaron
+precios reales y las pruebas usan datos sintéticos. Antes de cargar datos reales
+en una base compartida, confirma las condiciones de reutilización con DANE.
+La importación es manual, no descarga archivos ni corre en cron o Vercel; su
+formato, límites y procedimiento están en
+[`docs/precios-referencia.md`](docs/precios-referencia.md).
 
 Las reservas crean el evento de correo en la misma transacción y prueban su
 despacho por Brevo inmediatamente después del commit, con un límite de cinco
