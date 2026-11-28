@@ -199,6 +199,8 @@ genéricos aceptan solo HTTPS y muestran el host de destino. No se requieren
 variables de entorno nuevas.
 
 Los productores administran sus productos y pueden publicarlos explícitamente.
+En «Mis productos», pueden marcar una oferta como agotada con una acción rápida:
+se detienen los pedidos nuevos y se conservan las reservas existentes.
 El catálogo público conserva visibles las ofertas publicadas con inventario
 disponible o reservado que tengan contacto aceptado y departamento y municipio
 válidos;

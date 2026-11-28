@@ -16,7 +16,7 @@ La aplicación ya tiene cuentas y recuperación por Brevo, catálogo público, i
 
 **Razón para volver.** El productor puede actualizar lo que vende desde el celular. El comprador puede consultar una oferta útil antes de llamar o hacer un viaje.
 
-- En «Mis productos» el productor puede cambiar por separado el precio y la cantidad disponible desde cada tarjeta. El piloto debe validar estas acciones. Un cambio de cantidad conserva las reservas y la fecha del precio. Para ofertas antiguas sin historial de precio, el catálogo indica que la fecha no está disponible.
+- En «Mis productos» el productor puede cambiar por separado el precio y la cantidad disponible desde cada tarjeta, o marcar como agotada una oferta para detener pedidos nuevos con una acción. Las reservas existentes se conservan. El piloto debe validar estas acciones. Un cambio de cantidad conserva las reservas y la fecha del precio. Para ofertas antiguas sin historial de precio, el catálogo indica que la fecha no está disponible.
 - Mostrar también la fecha del precio en la tarjeta privada de «Mis productos», para que el productor identifique cuándo confirmó el dato antes de actualizar la oferta. Si es un registro antiguo sin fecha conocida, indicarlo explícitamente.
 - Validar pedido mínimo, unidad y presentación comercial con operaciones reales. Para un bulto de peso variable, indicar su peso acordado o cotizar en kilos. Confirmar con compradores qué datos necesitan sobre calidad y fecha disponible antes de convertirlos en campos obligatorios.
 - Explorar vigencia elegida por el productor y la opción «Consultar precio» si acuerdan el valor por llamada o mensaje. Definir con el piloto qué ocurre al vencer una oferta, cómo se confirma una cotización y cuándo se libera inventario antes de implementar esos flujos.
@@ -161,38 +161,22 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   conserva los commits `68835e0`, `2c73463` y `38518ca`; no se abrió otro PR ni
   se hizo merge/deploy. No hay CI nuevo para estos commits de continuidad.
 
-## Continuidad — Enlaces externos de pago (28 de noviembre de 2026)
+## Continuidad — actualización rápida de inventario (28 de noviembre de 2026)
 
-### Decisión y alcance
-
-- Mantener los enlaces en cada pedido aceptado, no como valor predeterminado
-  del perfil. Un mismo enlace de perfil podría cobrar un valor distinto del
-  total acordado en otro pedido; guardar el enlace con la orden reduce ese
-  riesgo y evita una configuración duplicada.
-- El vendedor puede usar un enlace Wompi, Mercado Pago Colombia o un destino
-  HTTPS genérico. Wompi continúa limitado a producto de precio fijo; los otros
-  proveedores requieren un total positivo y conocido para el pedido. La app no
-  crea ni valida el importe dentro de la pasarela.
-- El comprador ve el total y host, y sale a pagar directamente al vendedor.
-  Agricultor no procesa ni confirma pagos al visitar el enlace; la ratificación
-  sigue siendo manual por el vendedor. No hay claves, webhooks ni checkout
-  integrado.
-- La migración `20261128120000_seller_external_payment_links` agrega una URL
-  general y nuevos métodos sin borrar `wompiUrl`; conserva y copia los enlaces
-  Wompi actuales para compatibilidad. El enlace queda vinculado a una orden y
-  solo se expone a comprador y vendedor de esa orden.
-
-### Implementación y verificación
-
-- Implementación y documentación en esta rama. `db:generate`, `db:validate`,
-  lint, typecheck, 26 pruebas smoke y suite unitaria pasaron; build de
-  producción completado. No se configuró `TEST_DATABASE_URL`: integración se
-  omitió por falta de PostgreSQL desechable y E2E no se pudo ejecutar. No se
-  usó una base compartida ni de producción.
-- Abrir un PR separado a `main` solo si todas las comprobaciones pasan y la
-  cuenta autenticada de GitHub es exactamente `siuuAndres`; la identidad
-  verificada es `siuuAndres`. La validación CI del PR pasó incluyendo E2E con
-  PostgreSQL desechable. La primera ejecución encontró una espera prematura
-  entre el mensaje de éxito reutilizado y el commit de un método; se corrigió
-  sincronizando con la fila persistida, y la ejecución posterior pasó. No se
-  hizo merge ni despliegue de producción.
+- Motivación comprobada en el flujo: las tarjetas de «Mis productos» ya ofrecen
+  cambio rápido de cantidad, pero para detener pedidos al agotarse una oferta
+  había que abrir «Cambiar cantidad disponible» y escribir `0`. El modelo ya
+  separa lo disponible de las reservas pendientes, y la acción existente
+  actualiza solo la cantidad disponible y revalida el catálogo.
+- Implementado «Marcar agotado» como acceso directo a esa misma acción, con
+  cantidad cero y aviso explícito de que las reservas no cambian. No agrega
+  consultas, migraciones, dependencias, servicios ni uso de cotizaciones SIPSA.
+- Pruebas focalizadas cubren que el acceso aparece solo en el formulario de
+  cantidad y envía cero.
+- Verificado en esta continuación: db:validate, db:generate, ESLint,
+  typecheck, 155 pruebas unitarias y build de producción. `npm test` requiere
+  un build disponible y pasó sus pruebas locales de política/seguridad; las
+  pruebas HTTP de producción se ejecutan contra el servidor construido. Integración
+  y E2E no se ejecutaron porque `TEST_DATABASE_URL` no está configurada para
+  una PostgreSQL local desechable. No se usó `DATABASE_URL` ni una base
+  compartida.
