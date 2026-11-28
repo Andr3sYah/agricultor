@@ -318,6 +318,7 @@ model OrderExternalPayment {
   confirmation OrderDeliveryConfirmation @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
   method       String                    @db.VarChar(16)
   wompiUrl     String?                   @db.VarChar(250) @unique
+  externalUrl  String?                   @db.VarChar(2048) @unique
 }
 
 model OrderSellerContact {

@@ -10,7 +10,7 @@ import {
 import { OrderDeliveryConfirmationForm } from "@/features/orders/order-delivery-confirmation-form";
 import { OrderRatingForm, OrderReceiptForm } from "@/features/orders/order-receipt-forms";
 import { ExternalPaymentForm } from "@/features/orders/external-payment-form";
-import { paymentLabels } from "@/features/orders/external-payment";
+import { canViewExternalPayment, getExternalPaymentHost, getPaymentLabel, isKnownExternalPaymentAmount, paymentLabels } from "@/features/orders/external-payment";
 import { PaymentReceiptForm } from "@/features/orders/payment-receipt-form";
 import { OrderDeliveryForm } from "@/features/orders/order-delivery-form";
 import { OrderSellerContactForm } from "@/features/orders/order-seller-contact-form";
@@ -61,6 +61,7 @@ export default async function OrdersPage({
   if (!identity) {
     redirect("/iniciar-sesion");
   }
+  const identityUserId = identity.userId;
 
   const isBuyer = identity.roles.includes("BUYER");
   const isProducer = identity.roles.includes("PRODUCER");
@@ -247,6 +248,7 @@ export default async function OrdersPage({
         confirmation: false,
         receipt: false,
         externalPayment: false,
+        externalPaymentUrl: false,
         paymentReceipt: false,
         paymentEvent: false,
       };
@@ -256,17 +258,20 @@ export default async function OrdersPage({
     confirmation: confirmationAvailable,
     receipt: receiptAvailable,
     externalPayment: paymentAvailable,
+    externalPaymentUrl: paymentUrlAvailable,
     paymentReceipt: paymentReceiptAvailable,
     paymentEvent: paymentEventAvailable,
   } = schemaAvailability;
+  const paymentConfigurationAvailable = paymentAvailable && paymentUrlAvailable;
   const [contacts, deliveries, receipts, paymentReceipts, paymentEvents] = await Promise.all([
     contactsAvailable ? prisma.orderSellerContact.findMany({
       where: { orderId: { in: acceptedOrderIds } },
       select: { orderId: true, phone: true },
     }) : [],
-    deliveryAvailable && confirmationAvailable ? prisma.$queryRaw<(OrderDeliveryDetails & { confirmed: boolean; paymentMethod: string | null; wompiUrl: string | null })[]>`
+    deliveryAvailable && confirmationAvailable ? prisma.$queryRaw<(OrderDeliveryDetails & { confirmed: boolean; paymentMethod: string | null; wompiUrl: string | null; externalUrl: string | null })[]>`
       SELECT d.*, c."orderId" IS NOT NULL AS confirmed,
-        ${paymentAvailable ? Prisma.sql`p."method" AS "paymentMethod", p."wompiUrl"` : Prisma.sql`NULL AS "paymentMethod", NULL AS "wompiUrl"`}
+        ${paymentAvailable ? Prisma.sql`p."method" AS "paymentMethod", p."wompiUrl"` : Prisma.sql`NULL AS "paymentMethod", NULL AS "wompiUrl"`},
+        ${paymentUrlAvailable ? Prisma.sql`p."externalUrl"` : Prisma.sql`NULL AS "externalUrl"`}
       FROM "OrderDeliveryDetails" d
       LEFT JOIN "OrderDeliveryConfirmation" c ON c."orderId" = d."orderId"
       ${paymentAvailable ? Prisma.sql`LEFT JOIN "OrderExternalPayment" p ON p."orderId" = c."orderId"` : Prisma.empty}
@@ -395,15 +400,25 @@ export default async function OrdersPage({
     const paymentEventsForOrder = paymentEventsByOrder.get(order.id) ?? [];
     const receipt = receiptByOrder.get(order.id);
     const confirmed = delivery && "confirmed" in delivery && delivery.confirmed === true;
-    const payment = delivery && "paymentMethod" in delivery && typeof delivery.paymentMethod === "string"
-      ? { orderId: order.id, method: delivery.paymentMethod, wompiUrl: "wompiUrl" in delivery && typeof delivery.wompiUrl === "string" ? delivery.wompiUrl : null }
+    const payment = canViewExternalPayment(identityUserId, order) &&
+      delivery && "paymentMethod" in delivery && typeof delivery.paymentMethod === "string"
+    ? {
+        orderId: order.id,
+        method: delivery.paymentMethod,
+        wompiUrl: "wompiUrl" in delivery && typeof delivery.wompiUrl === "string" ? delivery.wompiUrl : null,
+        externalUrl: "externalUrl" in delivery && typeof delivery.externalUrl === "string" ? delivery.externalUrl : null,
+      }
       : undefined;
+    const paymentUrl = payment?.externalUrl ?? payment?.wompiUrl ?? null;
     const estimatedTotal = calculateUnitPriceTotal(
       order.requestedQuantity.toString(),
       String(order.priceCOP),
     ).value;
     const totalWithDelivery = delivery && estimatedTotal !== null
       ? String(BigInt(estimatedTotal) + BigInt(delivery.costCOP))
+      : null;
+    const confirmedPaymentAmount = isKnownExternalPaymentAmount(totalWithDelivery)
+      ? totalWithDelivery
       : null;
     const currentOffer = !producerView && order.status === "ACCEPTED" && "product" in order
       ? order.product
@@ -616,12 +631,12 @@ export default async function OrdersPage({
         {paymentReceipt ? (
           <section aria-label="Pago confirmado" className="mt-4 space-y-2 rounded-xl bg-emerald-50 p-4">
             <TrackingHeading className="font-semibold">Pago confirmado por el vendedor</TrackingHeading>
-            <p>{paymentLabels[paymentReceipt.method as keyof typeof paymentLabels]} · $ {formatAgriculturalValue(String(paymentReceipt.amountCOP))} COP</p>
+            <p>{getPaymentLabel(paymentReceipt.method)} · $ {formatAgriculturalValue(String(paymentReceipt.amountCOP))} COP</p>
             <p className="text-sm text-slate-700">{dateFormatter.format(paymentReceipt.confirmedAt)}</p>
             {paymentEventsForOrder.map((event) => (
               <div className="border-t border-emerald-200 pt-2 text-sm text-slate-700" key={`${event.orderId}-${event.createdAt.toISOString()}`}>
                 <p>Registro: {event.status === "CONFIRMED" ? "confirmado manualmente por el vendedor" : event.status}</p>
-                <p>Proveedor: {event.provider === "WOMPI" ? "Wompi (confirmación manual)" : "Pago acordado directamente"}</p>
+                <p>Proveedor: {event.provider === "MANUAL" ? "Pago acordado directamente" : `${getPaymentLabel(event.provider)} (confirmación manual)`}</p>
                 {event.externalReference && <p>Referencia: {event.externalReference}</p>}
                 <p>Fecha del registro: {dateFormatter.format(event.createdAt)}</p>
               </div>
@@ -635,23 +650,32 @@ export default async function OrdersPage({
                 <p>{paymentLabels[payment.method as keyof typeof paymentLabels]}</p>
                 {payment.method === "TRANSFER" && <p>Acuerda los datos de la transferencia con el vendedor por su teléfono de contacto.</p>}
                 {payment.method === "ON_DELIVERY" && <p>Paga al vendedor al recibir o recoger el pedido.</p>}
-                {!producerView && payment.wompiUrl && (
-                  <a className="inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-3 font-semibold text-white" href={payment.wompiUrl} rel="noreferrer" target="_blank">
-                    Pagar en Wompi
-                  </a>
+                {!producerView && paymentUrl && (
+                  confirmedPaymentAmount !== null ? (
+                    <>
+                      <p className="font-semibold">Importe acordado para este pedido: $ {formatAgriculturalValue(confirmedPaymentAmount)} COP</p>
+                      <p>Destino del enlace: {getExternalPaymentHost(paymentUrl)}</p>
+                      <a className="inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-3 font-semibold text-white" href={paymentUrl} rel="noopener noreferrer" target="_blank">
+                        Abrir enlace externo de pago
+                      </a>
+                    </>
+                  ) : <p className="font-semibold text-red-800">No hay un total confirmado para este pedido. Consulta al vendedor y no pagues por el enlace.</p>
                 )}
-                <p className="text-sm text-slate-700">El vendedor recibe el pago. Para dudas sobre el cobro o devoluciones, contacta al vendedor por su teléfono de contacto. Agricultor no confirma el abono.</p>
+                {paymentUrl && <p className="text-sm text-slate-700">El pago se hará fuera de Agricultor y directamente al vendedor. La app no procesa ni confirma automáticamente el pago. Para dudas sobre cobros o devoluciones, contacta al vendedor.</p>}
                 {paymentReceiptAvailable && (
                   <p className="text-sm font-semibold text-slate-700">Pendiente de confirmación del vendedor. Si ya pagaste, consulta al vendedor antes de pagar otra vez.</p>
                 )}
-                {producerView && paymentReceiptAvailable && totalWithDelivery !== null && (
-                  <PaymentReceiptForm orderId={order.id} method={payment.method} wompiUrl={payment.wompiUrl} amountCOP={totalWithDelivery} />
+                {producerView && paymentReceiptAvailable && confirmedPaymentAmount !== null && (
+                  <PaymentReceiptForm orderId={order.id} method={payment.method} paymentUrl={paymentUrl} amountCOP={confirmedPaymentAmount} />
                 )}
               </section>
             )}
-            {producerView && (phone || payment ? <ExternalPaymentForm delivery={delivery} payment={payment} /> : (
+            {producerView && paymentConfigurationAvailable && (phone || payment ? <ExternalPaymentForm delivery={delivery} payment={payment} amountCOP={confirmedPaymentAmount} /> : (
               <p className="mt-3 text-sm text-slate-700">Comparte tu teléfono de contacto para indicar la forma de pago.</p>
             ))}
+            {producerView && !paymentConfigurationAvailable && (
+              <p className="mt-3 text-sm text-slate-700">La configuración de pago requiere actualizar el esquema de pedidos.</p>
+            )}
           </>
         )}
         {contactsAvailable && order.status === "ACCEPTED" && (

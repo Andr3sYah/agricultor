@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { Prisma, type OrderDeliveryDetails } from "@/generated/prisma/client";
 import { getCurrentIdentity } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
-import { canUseWompiForProduct, hasPaymentReceipt, isExternalPaymentAvailable, isPaymentEventAvailable, isPaymentReceiptAvailable, parsePaymentReference, parseWompiPaymentLink } from "./external-payment";
+import { calculateUnitPriceTotal } from "@/features/unit-converter/agricultural-units";
+import { canManageExternalPayment, canUseExternalPaymentMethod, hasPaymentReceipt, isExternalPaymentAvailable, isKnownExternalPaymentAmount, isPaymentEventAvailable, isPaymentReceiptAvailable, parseExternalPaymentLink, parsePaymentReference } from "./external-payment";
 
 type PaymentState = { message: string; ok?: boolean };
 
@@ -18,11 +19,17 @@ export async function saveExternalPayment(delivery: OrderDeliveryDetails, _previ
     where: { id: orderId, producerId: actor.userId, status: "ACCEPTED" },
     select: {
       id: true,
+      producerId: true,
+      status: true,
       sellerContact: { select: { orderId: true } },
       product: { select: { pricingType: true, priceCOP: true } },
+      requestedQuantity: true,
+      priceCOP: true,
     },
   });
-  if (!order) return { message: "No encontramos ese pedido aceptado en tu cuenta." };
+  if (!order || !canManageExternalPayment(actor, order)) {
+    return { message: "No encontramos ese pedido aceptado en tu cuenta." };
+  }
   if (await hasPaymentReceipt(orderId)) return { message: "El pago ya está confirmado." };
   if (form.get("operation") === "remove") {
     await prisma.orderExternalPayment.deleteMany({ where: { orderId } });
@@ -31,17 +38,38 @@ export async function saveExternalPayment(delivery: OrderDeliveryDetails, _previ
   }
   if (!order.sellerContact) return { message: "Comparte primero tu teléfono de contacto con el comprador para atender dudas sobre el pago." };
   const method = form.get("method");
-  if (method !== "TRANSFER" && method !== "ON_DELIVERY" && method !== "WOMPI") {
+  if (method !== "TRANSFER" && method !== "ON_DELIVERY" && method !== "WOMPI" &&
+      method !== "MERCADOPAGO" && method !== "OTHER") {
     return { message: "Elige cómo se acordó pagar." };
   }
-  if (method === "WOMPI" && !canUseWompiForProduct(order.product)) {
+  const externalMethod = method === "WOMPI" || method === "MERCADOPAGO" || method === "OTHER"
+    ? method
+    : null;
+  const itemAmount = calculateUnitPriceTotal(
+    order.requestedQuantity.toString(),
+    String(order.priceCOP),
+  ).value;
+  if (!Number.isSafeInteger(delivery.costCOP) || delivery.costCOP < 0) {
+    return { message: "El costo de entrega no es válido. Revisa los datos confirmados." };
+  }
+  const totalAmount = itemAmount === null
+    ? null
+    : (BigInt(itemAmount) + BigInt(delivery.costCOP)).toString();
+  if (externalMethod && !canUseExternalPaymentMethod(externalMethod, order.product, totalAmount)) {
+    if (externalMethod === "WOMPI") {
+      return {
+        message: "Wompi solo está disponible para ofertas con precio fijo y un total acordado.",
+      };
+    }
     return {
-      message: "Wompi solo está disponible para ofertas con precio fijo. Esta oferta se negocia directamente con el vendedor.",
+      message: "No se puede habilitar el enlace porque el pedido no tiene un total acordado y válido.",
     };
   }
-  const wompiUrl = method === "WOMPI" ? parseWompiPaymentLink(form.get("wompiUrl")) : null;
-  if (method === "WOMPI" && (!wompiUrl || form.get("wompiChecked") !== "on")) {
-    return { message: "Pega un enlace oficial de Wompi y confirma que corresponde a este pedido." };
+  const paymentUrl = externalMethod ? parseExternalPaymentLink(externalMethod, form.get("paymentUrl")) : null;
+  if (externalMethod && (!paymentUrl || form.get("paymentChecked") !== "on")) {
+    const provider = externalMethod === "MERCADOPAGO" ? "Mercado Pago"
+      : externalMethod === "WOMPI" ? "Wompi" : "HTTPS";
+    return { message: `Pega un enlace válido de ${provider} y confirma que cobra el total mostrado para este pedido.` };
   }
   try {
     const saved = await prisma.$executeRaw`
@@ -54,13 +82,21 @@ export async function saveExternalPayment(delivery: OrderDeliveryDetails, _previ
         WHERE d."orderId" = ${orderId} AND d."method" = ${delivery.method}
           AND d."when" = ${delivery.when} AND d."place" = ${delivery.place}
           AND d."costCOP" = ${delivery.costCOP}
+          AND o."priceCOP" > 0
+          AND round(o."requestedQuantity" * o."priceCOP") + d."costCOP" > 0
+          AND round(o."requestedQuantity" * o."priceCOP") + d."costCOP" <= 9007199254740991
           AND (${method} <> 'WOMPI' OR
             (product."pricingType" = 'FIXED' AND product."priceCOP" > 0))
         FOR UPDATE OF d
       )
-      INSERT INTO "OrderExternalPayment" ("orderId", "method", "wompiUrl")
-      SELECT "orderId", ${method}, ${wompiUrl} FROM agreed
-      ON CONFLICT ("orderId") DO UPDATE SET "method" = EXCLUDED."method", "wompiUrl" = EXCLUDED."wompiUrl"
+      INSERT INTO "OrderExternalPayment" ("orderId", "method", "wompiUrl", "externalUrl")
+      SELECT "orderId", ${method},
+        ${method === "WOMPI" ? paymentUrl : null}, ${paymentUrl}
+      FROM agreed
+      ON CONFLICT ("orderId") DO UPDATE SET
+        "method" = EXCLUDED."method",
+        "wompiUrl" = EXCLUDED."wompiUrl",
+        "externalUrl" = EXCLUDED."externalUrl"
     `;
     if (!saved) return { message: "Los datos de entrega cambiaron o aún no están confirmados." };
   } catch (error) {
@@ -76,19 +112,29 @@ export async function saveExternalPayment(delivery: OrderDeliveryDetails, _previ
 export async function confirmExternalPayment(
   orderId: string,
   method: string,
-  wompiUrl: string | null,
+  paymentUrl: string | null,
   expectedAmountCOP: string,
   _previous: PaymentState,
   form: FormData,
 ): Promise<PaymentState> {
   const actor = await getCurrentIdentity();
   if (!actor?.roles.includes("PRODUCER")) return { message: "Necesitas el perfil de vendedor." };
-  if (!await isPaymentReceiptAvailable() || !await isPaymentEventAvailable()) return { message: "Esta opción todavía no está disponible." };
+  const [paymentSchemaAvailable, receiptAvailable, eventAvailable] = await Promise.all([
+    isExternalPaymentAvailable(),
+    isPaymentReceiptAvailable(),
+    isPaymentEventAvailable(),
+  ]);
+  if (!receiptAvailable || !eventAvailable) return { message: "Esta opción todavía no está disponible." };
+  if (!isKnownExternalPaymentAmount(expectedAmountCOP)) {
+    return { message: "No hay un importe válido para confirmar. Revisa el acuerdo del pedido." };
+  }
   const paymentReference = parsePaymentReference(form.get("paymentReference"));
   if (form.get("paymentReference") && !paymentReference) {
     return { message: "La referencia debe tener hasta 120 caracteres (letras, números, punto, guion, dos puntos, barra o guion bajo)." };
   }
-  const provider = method === "WOMPI" ? "WOMPI" : "MANUAL";
+  const provider = method === "WOMPI" || method === "MERCADOPAGO" || method === "OTHER"
+    ? method
+    : "MANUAL";
   const [result] = await prisma.$queryRaw<{ eligible: boolean }[]>`
     WITH agreed AS (
       SELECT p."orderId", p."method",
@@ -98,10 +144,14 @@ export async function confirmExternalPayment(
       JOIN "Order" o ON o."id" = p."orderId"
       LEFT JOIN "Product" product ON product."id" = o."productId"
       WHERE p."orderId" = ${orderId} AND o."producerId" = ${actor.userId} AND o."status" = 'ACCEPTED'
-        AND p."method" = ${method} AND p."wompiUrl" IS NOT DISTINCT FROM ${wompiUrl}::text
+        AND p."method" = ${method}
+        AND ${paymentSchemaAvailable ? Prisma.sql`COALESCE(p."externalUrl", p."wompiUrl")` : Prisma.sql`p."wompiUrl"`}
+          IS NOT DISTINCT FROM ${paymentUrl}::text
         AND (${method} <> 'WOMPI' OR
           (product."pricingType" = 'FIXED' AND product."priceCOP" > 0))
         AND round(o."requestedQuantity" * o."priceCOP") + d."costCOP" = ${expectedAmountCOP}::numeric
+        AND round(o."requestedQuantity" * o."priceCOP") + d."costCOP" > 0
+        AND round(o."requestedQuantity" * o."priceCOP") + d."costCOP" <= 9007199254740991
       FOR UPDATE OF d, p
     ), recorded AS (
       INSERT INTO "OrderPaymentReceipt" ("orderId", "method", "amountCOP")

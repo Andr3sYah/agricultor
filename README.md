@@ -180,18 +180,23 @@ Las instrucciones de pago externo requieren la migración
 el vendedor debe volver a configurar el pago después de la nueva confirmación.
 Registrar que el vendedor recibió el pago requiere las migraciones
 `20261120060000_order_payment_receipt` y
-`20261123000000_order_payment_events`. En cada pedido aceptado, el vendedor
-puede elegir transferencia, pago contra entrega o un enlace Wompi; esta
-configuración es por pedido y no guarda credenciales del comercio. La
-confirmación sigue siendo manual: ni Agricultor ni el enlace de Wompi verifican
-automáticamente el abono. Al confirmar, el vendedor puede guardar una referencia
-externa opcional; el comprador y el vendedor ven el estado, el importe y la
-fecha en el historial del pedido. El sistema limita esa consulta a las personas
-asociadas a la orden y registra cada confirmación una sola vez. No se almacenan
-datos de tarjeta ni credenciales de pasarelas. Mercado Pago y otros proveedores
-con cobro integrado no están habilitados: requieren integración del servidor y
-validación de webhooks antes de ofrecer confirmación automática; no se requieren
-variables de entorno nuevas para los métodos actuales.
+`20261123000000_order_payment_events`. La migración
+`20261128120000_seller_external_payment_links` agrega enlaces externos de
+Mercado Pago y otros destinos HTTPS sin retirar la columna anterior de Wompi;
+conserva los enlaces Wompi existentes. En cada pedido aceptado, el vendedor
+puede elegir transferencia, contra entrega o un enlace de su comercio en Wompi,
+Mercado Pago u otro host HTTPS. Esta configuración es por pedido, no por perfil,
+y no guarda credenciales de pasarelas. Los enlaces se limitan al pedido y se
+muestran a las partes autorizadas; el comprador ve el total registrado y el host
+antes de abrir el destino. El pago ocurre fuera de Agricultor, directamente al
+vendedor. No se procesan cobros ni se confirma un pago por visitar el enlace:
+el vendedor verifica manualmente el abono y registra la confirmación. Al
+confirmar, puede guardar una referencia externa opcional; comprador y vendedor
+ven el estado, el importe y la fecha en el historial. No se almacenan datos de
+tarjeta, credenciales ni se usan webhooks. Wompi sigue limitado a ofertas con
+precio fijo; cualquier enlace requiere un total acordado y válido. Los enlaces
+genéricos aceptan solo HTTPS y muestran el host de destino. No se requieren
+variables de entorno nuevas.
 
 Los productores administran sus productos y pueden publicarlos explícitamente.
 En «Mis productos», pueden marcar una oferta como agotada con una acción rápida:
