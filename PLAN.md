@@ -236,7 +236,7 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   verificar sobre ese commit. La cuenta activa comprobada con `gh api user`
   fue `siuuAndres`. [PR #107](https://github.com/Andr3sYah/agricultor/pull/107)
   está abierto contra `main`. En la última consulta, el check `validate` de
-  GitHub para el head del PR estaba pendiente (en cola) y el check de
-  comentarios de Vercel había pasado. No se hizo merge ni despliegue de
+  GitHub y el check de comentarios de Vercel habían pasado para el commit
+  `9859e73`. No se hizo merge ni despliegue de
   producción; el check de Vercel corresponde a la revisión del PR. El PR #106
   de enlaces de pago es independiente.
