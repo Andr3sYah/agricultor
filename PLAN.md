@@ -237,4 +237,5 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   fue `siuuAndres`. [PR #107](https://github.com/Andr3sYah/agricultor/pull/107)
   está abierto contra `main`. En la última consulta de checks, la validación
   de GitHub seguía en curso y el check de comentarios de Vercel pasó. No se
-  hizo merge ni deploy. El PR #106 de enlaces de pago es independiente.
+  hizo merge ni despliegue de producción; el check de Vercel corresponde a la
+  revisión del PR. El PR #106 de enlaces de pago es independiente.
