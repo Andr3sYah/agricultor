@@ -46,7 +46,7 @@ La aplicación ya tiene cuentas y recuperación por Brevo, catálogo público, i
 
 ## 4. Formas de pago
 
-En pedidos con entrega confirmada y WhatsApp del vendedor, ya se pueden registrar instrucciones de transferencia, contra entrega o enlace externo de Wompi. El vendedor puede confirmar el abono completo después de revisarlo y el comprador ve el importe y la fecha. Quedan pendientes la verificación automática y el manejo de ajustes o pagos parciales. Un cambio previo en la entrega retira las instrucciones anteriores.
+En pedidos aceptados con entrega confirmada y teléfono compartido por el vendedor, se pueden registrar instrucciones de transferencia, contra entrega o un enlace externo de Wompi, Mercado Pago u otro destino HTTPS. El enlace se guarda por pedido, no en el perfil: así el vendedor lo asocia al total confirmado de esa operación y evita reutilizar por defecto un enlace con otro importe. El comprador ve el importe y el host de destino antes de salir de Agricultor. El pago va directamente al vendedor y se hace fuera de la app; el vendedor registra manualmente el abono después de verificarlo. No hay procesamiento, custodia, webhook ni confirmación automática. Quedan pendientes ajustes, pagos parciales y automatización. Un cambio en la entrega retira las instrucciones anteriores.
 
 **Razón para volver.** Las partes conservan un resumen de cuánto se debe, a quién y en qué momento se acordó pagar.
 
@@ -54,7 +54,9 @@ En pedidos con entrega confirmada y WhatsApp del vendedor, ya se pueden registra
 | --- | --- | --- |
 | Transferencia directa | El comprador transfiere al vendedor por fuera de Agricultor. El vendedor puede registrar que recibió el pago. | Quién verifica en su banco, qué hacer con pagos parciales y cómo resolver desacuerdos. Un comprobante del comprador equivale a un reporte, y la confirmación de recepción corresponde al vendedor. |
 | Pago contra entrega | Comprador y vendedor acuerdan pagar al recibir. El vendedor registra lo recibido cuando lo verifica. | Quién cobra, medios aceptados, costos de transporte y procedimiento si la entrega o el cobro falla. |
-| Enlace externo de Wompi | Probar si al vendedor le basta compartir un enlace de su propio comercio para un monto acordado. Wompi permite generar enlaces desde su panel. | Alta del comercio, comisiones, conciliación, titularidad, reversos y soporte. Si se muestra un enlace en Agricultor, validar el dominio y tratar el pago como externo hasta contar con verificación confiable. [Wompi, enlaces de pago](https://docs.wompi.co/docs/colombia/links-de-pago/) |
+| Enlace externo Wompi | El vendedor pega el enlace de su comercio en el pedido aceptado y confirma que coincide con el total. Solo se habilita con oferta de precio fijo. | Alta del comercio, comisiones, conciliación, titularidad, reversos y soporte. [Wompi, enlaces de pago](https://docs.wompi.co/docs/colombia/links-de-pago/) |
+| Enlace externo Mercado Pago | El vendedor pega un enlace de pago generado en Mercado Pago y lo asocia al total de ese pedido. Se acepta el dominio colombiano de enlaces o su dominio corto oficial. | Alta del comercio, comisiones, conciliación, titularidad, reversos y soporte. La app no consulta ni confirma la transacción. |
+| Otro enlace externo | Solo HTTPS; Agricultor muestra al comprador el host y abre el enlace en otra pestaña. | El vendedor confirma el destino y el importe. Agricultor no verifica el proveedor ni el enlace. |
 
 Propuesta para el piloto: transferencia directa o contra entrega, según lo que las partes acepten. Guardar el método acordado y la confirmación del vendedor si hace falta. Mantener el estado de pago separado del de entrega. Dejar la custodia, el reparto de fondos y la integración de múltiples comercios para una decisión posterior con requisitos, revisión legal y un entorno de pruebas. El plan no requiere claves nuevas. Si luego se aprueba una integración, primero se definen la cuenta responsable, las credenciales de prueba y su configuración por un canal seguro.
 
@@ -158,3 +160,36 @@ Mantener pruebas de permisos, integridad de reservas, concurrencia y recorridos 
   commit, la rama remota coincidía con HEAD y el árbol estaba limpio. La rama
   conserva los commits `68835e0`, `2c73463` y `38518ca`; no se abrió otro PR ni
   se hizo merge/deploy. No hay CI nuevo para estos commits de continuidad.
+
+## Continuidad — Enlaces externos de pago (28 de noviembre de 2026)
+
+### Decisión y alcance
+
+- Mantener los enlaces en cada pedido aceptado, no como valor predeterminado
+  del perfil. Un mismo enlace de perfil podría cobrar un valor distinto del
+  total acordado en otro pedido; guardar el enlace con la orden reduce ese
+  riesgo y evita una configuración duplicada.
+- El vendedor puede usar un enlace Wompi, Mercado Pago Colombia o un destino
+  HTTPS genérico. Wompi continúa limitado a producto de precio fijo; los otros
+  proveedores requieren un total positivo y conocido para el pedido. La app no
+  crea ni valida el importe dentro de la pasarela.
+- El comprador ve el total y host, y sale a pagar directamente al vendedor.
+  Agricultor no procesa ni confirma pagos al visitar el enlace; la ratificación
+  sigue siendo manual por el vendedor. No hay claves, webhooks ni checkout
+  integrado.
+- La migración `20261128120000_seller_external_payment_links` agrega una URL
+  general y nuevos métodos sin borrar `wompiUrl`; conserva y copia los enlaces
+  Wompi actuales para compatibilidad. El enlace queda vinculado a una orden y
+  solo se expone a comprador y vendedor de esa orden.
+
+### Implementación y verificación
+
+- Implementación y documentación en esta rama. `db:generate`, `db:validate`,
+  lint, typecheck, 26 pruebas smoke y suite unitaria pasaron; build de
+  producción completado. No se configuró `TEST_DATABASE_URL`: integración se
+  omitió por falta de PostgreSQL desechable y E2E no se pudo ejecutar. No se
+  usó una base compartida ni de producción.
+- Abrir un PR separado a `main` solo si todas las comprobaciones pasan y la
+  cuenta autenticada de GitHub es exactamente `siuuAndres`; la identidad
+  verificada es `siuuAndres`. CI del PR debe ejecutar la validación con
+  PostgreSQL desechable antes de cualquier integración. Sin merge ni despliegue.

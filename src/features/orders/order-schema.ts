@@ -6,6 +6,7 @@ export type OptionalOrderSchemaAvailability = {
   confirmation: boolean;
   receipt: boolean;
   externalPayment: boolean;
+  externalPaymentUrl: boolean;
   paymentReceipt: boolean;
   paymentEvent: boolean;
 };
@@ -18,6 +19,12 @@ export async function getOptionalOrderSchemaAvailability() {
       to_regclass('"OrderDeliveryConfirmation"') IS NOT NULL AS confirmation,
       to_regclass('"OrderReceipt"') IS NOT NULL AS receipt,
       to_regclass('"OrderExternalPayment"') IS NOT NULL AS "externalPayment",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'OrderExternalPayment'
+          AND column_name = 'externalUrl'
+      ) AS "externalPaymentUrl",
       to_regclass('"OrderPaymentReceipt"') IS NOT NULL AS "paymentReceipt",
       to_regclass('"OrderPaymentEvent"') IS NOT NULL AS "paymentEvent"
   `;

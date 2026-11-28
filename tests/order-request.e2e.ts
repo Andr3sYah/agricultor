@@ -1537,29 +1537,80 @@ async function main(): Promise<void> {
       await page.reload();
       await expect(paymentInstructions.getByText("Pago contra entrega", { exact: true })).toBeVisible();
       await producerPage.getByLabel("Forma de pago", { exact: true }).selectOption("WOMPI");
-      await producerPage.getByLabel("Enlace de Wompi").fill("https://checkout.wompi.co.example.test/l/TEST");
-      await producerPage.getByRole("checkbox", { name: /El enlace es de mi comercio/ }).check();
+      await producerPage.getByLabel("Enlace de pago de Wompi").fill("https://checkout.wompi.co.example.test/l/TEST");
+      await producerPage.getByRole("checkbox", { name: /Confirmo que el enlace es de mi comercio/ }).check();
       await producerPage.getByRole("button", { name: "Guardar forma de pago" }).click();
-      await expect(producerPage.getByText(/Pega un enlace oficial de Wompi/)).toBeVisible();
+      await expect(producerPage.getByText(/Pega un enlace válido de Wompi/)).toBeVisible();
       const fakeWompiLink = "https://checkout.wompi.co/l/VPOS_LOCAL_TEST";
-      await producerPage.getByLabel("Enlace de Wompi").fill(fakeWompiLink);
-      await producerPage.getByRole("checkbox", { name: /El enlace es de mi comercio/ }).check();
+      await producerPage.getByLabel("Enlace de pago de Wompi").fill(fakeWompiLink);
+      await producerPage.getByRole("checkbox", { name: /Confirmo que el enlace es de mi comercio/ }).check();
+      await producerPage.getByRole("button", { name: "Guardar forma de pago" }).click();
+      await expect(producerPage.getByText("Guardamos las instrucciones de pago.")).toBeVisible();
+      const savedWompiPayment = await database.orderExternalPayment.findUniqueOrThrow({
+        where: { orderId: acceptedOrder.id },
+        select: { method: true, wompiUrl: true, externalUrl: true },
+      });
+      assert.equal(savedWompiPayment.method, "WOMPI");
+      assert.equal(savedWompiPayment.wompiUrl, fakeWompiLink);
+      assert.equal(savedWompiPayment.externalUrl, fakeWompiLink);
+      await page.reload();
+      const externalPay = page.getByRole("link", { name: "Abrir enlace externo de pago" });
+      await expect(externalPay).toHaveAttribute("href", fakeWompiLink);
+      await expect(page.getByText("Destino del enlace: checkout.wompi.co")).toBeVisible();
+      await expect(page.getByText(/Importe acordado para este pedido: \$\s*3\.250 COP/)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Pago confirmado", exact: true })).toHaveCount(0);
+      await expect(producerPage.getByRole("link", { name: "Abrir enlace externo de pago" })).toHaveCount(0);
+      await context.route("https://checkout.wompi.co/**", (route) =>
+        route.fulfill({ status: 200, body: "Local external-payment test page." }),
+      );
+      const paymentTabPromise = page.waitForEvent("popup");
+      await externalPay.click();
+      const paymentTab = await paymentTabPromise;
+      await expect(paymentTab).toHaveURL(fakeWompiLink);
+      await paymentTab.close();
+      await expect(page.getByRole("region", { name: "Pago confirmado", exact: true })).toHaveCount(0);
+      assert.equal(
+        await database.orderPaymentReceipt.findUnique({ where: { orderId: acceptedOrder.id } }),
+        null,
+        "Opening an external payment URL must not register a payment.",
+      );
+
+      await producerPage.getByLabel("Forma de pago", { exact: true }).selectOption("MERCADOPAGO");
+      await producerPage.getByLabel("Enlace de pago de Mercado Pago").fill("https://link.mercadopago.com.co/tienda-e2e");
+      await producerPage.getByRole("checkbox", { name: /Confirmo que el enlace es de mi comercio/ }).check();
+      await producerPage.getByRole("button", { name: "Guardar forma de pago" }).click();
+      await expect(producerPage.getByText("Guardamos las instrucciones de pago.")).toBeVisible();
+      const savedMercadoPago = await database.orderExternalPayment.findUniqueOrThrow({
+        where: { orderId: acceptedOrder.id },
+        select: { method: true, externalUrl: true },
+      });
+      assert.equal(savedMercadoPago.method, "MERCADOPAGO");
+      assert.equal(savedMercadoPago.externalUrl, "https://link.mercadopago.com.co/tienda-e2e");
+      await page.reload();
+      await expect(externalPay).toHaveAttribute("href", "https://link.mercadopago.com.co/tienda-e2e");
+      await expect(page.getByText("Destino del enlace: link.mercadopago.com.co")).toBeVisible();
+      await expect(page.getByText("El pago se hará fuera de Agricultor y directamente al vendedor.")).toBeVisible();
+
+      await producerPage.getByLabel("Forma de pago", { exact: true }).selectOption("OTHER");
+      await producerPage.getByLabel("Enlace de pago de otro proveedor HTTPS").fill("https://pagos.example.co/orden-e2e");
+      await producerPage.getByRole("checkbox", { name: /Confirmo que el enlace es de mi comercio/ }).check();
       await producerPage.getByRole("button", { name: "Guardar forma de pago" }).click();
       await expect(producerPage.getByText("Guardamos las instrucciones de pago.")).toBeVisible();
       await page.reload();
-      const wompiPay = page.getByRole("link", { name: "Pagar en Wompi" });
-      await expect(wompiPay).toHaveAttribute("href", fakeWompiLink);
+      await expect(externalPay).toHaveAttribute("href", "https://pagos.example.co/orden-e2e");
+      await expect(page.getByText("Destino del enlace: pagos.example.co")).toBeVisible();
+
       await producerPage.getByText("Actualizar datos de entrega", { exact: true }).click();
       await producerPage.getByLabel("Costo de entrega en pesos").fill("900");
       await producerPage.getByRole("button", { name: "Guardar datos de entrega" }).click();
       await expect(producerPage.getByText("Pendiente de confirmación del comprador.")).toBeVisible();
       await page.reload();
-      await expect(wompiPay).toHaveCount(0);
+      await expect(externalPay).toHaveCount(0);
       await expect(delivery.getByRole("button", { name: "Confirmar datos de entrega" })).toBeVisible();
       await expect(delivery).toContainText(/Total estimado con entrega\s*\$\s*3\.400 COP/);
       await expect(delivery.getByLabel("Califica al vendedor")).toHaveCount(0);
       await delivery.getByRole("button", { name: "Confirmar datos de entrega" }).click();
-      await expect(wompiPay).toHaveCount(0);
+      await expect(externalPay).toHaveCount(0);
       await expect(delivery.getByText("Datos confirmados por el comprador.")).toBeVisible();
       await producerPage.reload();
       await producerPage.getByText("Configurar pago del pedido", { exact: true }).click();
