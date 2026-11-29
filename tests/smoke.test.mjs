@@ -25,6 +25,24 @@ const ordersPage = await readFile(
   new URL("../src/app/mi-cuenta/pedidos/page.tsx", import.meta.url),
   "utf8",
 );
+const accountPage = await readFile(
+  new URL("../src/app/mi-cuenta/page.tsx", import.meta.url),
+  "utf8",
+);
+test("account navigation keeps seller shortcuts available in responsive layouts", () => {
+  assert.match(accountPage, /aria-label="Gestión de cuenta".*grid-cols-2.*sm:grid-cols-3.*lg:grid-cols-4/);
+  for (const label of [
+    "Vender producto",
+    "Gestionar inventario",
+    "Analítica manual",
+    "Abrir mi agenda",
+    "Abrir conversor",
+    "Calcular costos y margen",
+    "Consultar precios de referencia",
+  ]) {
+    assert.ok(accountPage.includes(label), `Expected account navigation to include "${label}".`);
+  }
+});
 const orderDecisionForm = await readFile(
   new URL("../src/features/orders/order-decision-form.tsx", import.meta.url),
   "utf8",

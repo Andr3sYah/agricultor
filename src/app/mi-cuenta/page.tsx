@@ -53,6 +53,41 @@ export default async function AccountPage({
           <Link className={secondary} href="/mi-cuenta/avisos">Avisos</Link>
         </nav>
 
+        {dashboard && (
+          <section aria-labelledby="account-links-title" className={card}>
+            <h2 id="account-links-title" className="font-serif text-2xl font-bold">Accesos de vendedor</h2>
+            {todayCount > 0 && (
+              <p className="mt-2 text-sm text-emerald-950">
+                {todayCount === 1 ? "1 labor para hoy" : `${todayCount} labores para hoy`}
+              </p>
+            )}
+            <nav aria-label="Gestión de cuenta" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <Link className={primary} href="/mi-cuenta/productos?intent=sell#formulario-producto">Vender producto</Link>
+              <Link className={secondary} href="/mi-cuenta/productos">Gestionar inventario</Link>
+              <Link
+                className={secondary}
+                href={dashboard.orders.PENDING > 0
+                  ? "/mi-cuenta/pedidos#pedidos-por-responder"
+                  : "/mi-cuenta/pedidos#pedidos-recibidos"}
+              >
+                {dashboard.orders.PENDING === 1
+                  ? "Responder 1 pedido"
+                  : dashboard.orders.PENDING > 1
+                    ? `Responder ${dashboard.orders.PENDING} pedidos`
+                    : "Ver pedidos recibidos"}
+              </Link>
+              {sellerProfileAvailable && (
+                <Link className={secondary} href="/mi-cuenta/perfil-vendedor">Editar perfil de vendedor</Link>
+              )}
+              <Link className={secondary} href="/mi-cuenta/analitica">Analítica manual</Link>
+              <Link className={secondary} href="/mi-cuenta/agenda#farm-activities-title">Abrir mi agenda</Link>
+              <Link className={secondary} href="/mi-cuenta/conversor">Abrir conversor</Link>
+              <Link className={secondary} href="/mi-cuenta/calculadora">Calcular costos y margen</Link>
+              <Link className={secondary} href="/referencias-precios">Consultar precios de referencia</Link>
+            </nav>
+          </section>
+        )}
+
         <section aria-labelledby="sales-title" className={card}>
           <h2 id="sales-title" className="font-serif text-2xl font-bold">Ventas</h2>
           {dashboard ? (
@@ -71,46 +106,9 @@ export default async function AccountPage({
                   <dd className="text-xl font-bold">{dashboard.orders.PENDING}</dd>
                 </div>
               </dl>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Link className={primary} href="/mi-cuenta/productos?intent=sell#formulario-producto">Vender producto</Link>
-                <Link className={secondary} href="/mi-cuenta/productos">Gestionar inventario</Link>
-                <Link
-                  className={secondary}
-                  href={dashboard.orders.PENDING > 0
-                    ? "/mi-cuenta/pedidos#pedidos-por-responder"
-                    : "/mi-cuenta/pedidos#pedidos-recibidos"}
-                >
-                  {dashboard.orders.PENDING === 1
-                    ? "Responder 1 pedido"
-                    : dashboard.orders.PENDING > 1
-                      ? `Responder ${dashboard.orders.PENDING} pedidos`
-                      : "Ver pedidos recibidos"}
-                </Link>
-                {sellerProfileAvailable && (
-                  <Link className={secondary} href="/mi-cuenta/perfil-vendedor">Editar perfil de vendedor</Link>
-                )}
-                <Link className={secondary} href="/mi-cuenta/analitica">Analítica manual</Link>
-              </div>
             </>
           ) : <SellForm />}
         </section>
-
-        {dashboard && (
-          <section aria-labelledby="tools-title" className={card}>
-            <h2 id="tools-title" className="font-serif text-2xl font-bold">Herramientas</h2>
-            {todayCount > 0 && (
-              <p className="mt-2 text-sm text-emerald-950">
-                {todayCount === 1 ? "1 labor para hoy" : `${todayCount} labores para hoy`}
-              </p>
-            )}
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <Link className={secondary} href="/mi-cuenta/agenda#farm-activities-title">Abrir mi agenda</Link>
-              <Link className={secondary} href="/mi-cuenta/conversor">Abrir conversor</Link>
-              <Link className={secondary} href="/mi-cuenta/calculadora">Calcular costos y margen</Link>
-              <Link className={secondary} href="/referencias-precios">Consultar precios de referencia</Link>
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );
