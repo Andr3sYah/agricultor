@@ -7,11 +7,13 @@ import {
 
 const validValues: CalculatorValues = {
   productionQuantity: "100",
+  lossPercentage: "0",
   salePricePerUnit: "2500",
   seeds: "20000",
   supplies: "30000",
   labor: "25000",
   transport: "5000",
+  postHarvest: "0",
   other: "0",
 };
 
@@ -21,11 +23,35 @@ test("calculates total and unit cost, expected revenue, profit, and margin", () 
   assert.deepEqual(calculation.errors, {});
   assert.deepEqual(calculation.result, {
     totalCost: 80000,
+    sellableQuantity: 100,
+    lossQuantity: 0,
     unitCost: 800,
-    wholePesoUnitCost: 800,
+    breakEvenUnitPrice: 800,
     expectedRevenue: 250000,
     profit: 170000,
     marginPercent: 68,
+  });
+});
+
+test("deducts post-harvest losses and includes configurable post-harvest costs", () => {
+  const calculation = calculateAgriculturalCosts({
+    ...validValues,
+    productionQuantity: "100",
+    lossPercentage: "10",
+    salePricePerUnit: "2500",
+    postHarvest: "10000",
+  });
+
+  assert.deepEqual(calculation.errors, {});
+  assert.deepEqual(calculation.result, {
+    totalCost: 90000,
+    sellableQuantity: 90,
+    lossQuantity: 10,
+    unitCost: 1000,
+    breakEvenUnitPrice: 1000,
+    expectedRevenue: 225000,
+    profit: 135000,
+    marginPercent: 60,
   });
 });
 
@@ -56,11 +82,13 @@ test("rejects zero production to avoid division by zero", () => {
 test("supports Colombian number formats and treats blank costs as zero", () => {
   const { result, errors } = calculateAgriculturalCosts({
     productionQuantity: "2,5",
+    lossPercentage: "0",
     salePricePerUnit: "$2.000",
     seeds: "1.250,50",
     supplies: "",
     labor: "",
     transport: "",
+    postHarvest: "",
     other: "",
   });
   assert.deepEqual(errors, {});
@@ -73,8 +101,10 @@ test("shows costs without treating an undecided sale price as zero income", () =
   assert.deepEqual(calculateAgriculturalCosts({ ...validValues, salePricePerUnit: "" }), {
     result: {
       totalCost: 80000,
+      sellableQuantity: 100,
+      lossQuantity: 0,
       unitCost: 800,
-      wholePesoUnitCost: 800,
+      breakEvenUnitPrice: 800,
       expectedRevenue: null,
       profit: null,
       marginPercent: null,
@@ -86,15 +116,17 @@ test("shows costs without treating an undecided sale price as zero income", () =
 test("rounds the unit cost up to a whole peso so the estimate covers costs", () => {
   const result = calculateAgriculturalCosts({
     productionQuantity: "2,5",
+    lossPercentage: "0",
     salePricePerUnit: "",
     seeds: "1.250,50",
     supplies: "",
     labor: "",
     transport: "",
+    postHarvest: "",
     other: "",
   }).result;
   assert.equal(result?.unitCost, 500.2);
-  assert.equal(result?.wholePesoUnitCost, 501);
+  assert.equal(result?.breakEvenUnitPrice, 501);
 });
 
 test("rejects an invalid grouping instead of guessing the amount", () => {
@@ -124,4 +156,20 @@ test("accepts zero costs and reports an undefined margin when revenue is zero", 
   assert.equal(calculation.result?.expectedRevenue, 0);
   assert.equal(calculation.result?.profit, 0);
   assert.equal(calculation.result?.marginPercent, null);
+});
+
+test("validates the loss percentage and prevents a zero sellable quantity", () => {
+  const excessiveLoss = calculateAgriculturalCosts({
+    ...validValues,
+    lossPercentage: "100,1",
+  });
+  assert.equal(excessiveLoss.result, null);
+  assert.match(excessiveLoss.errors.lossPercentage ?? "", /no puede superar/);
+
+  const totalLoss = calculateAgriculturalCosts({
+    ...validValues,
+    lossPercentage: "100",
+  });
+  assert.equal(totalLoss.result, null);
+  assert.match(totalLoss.errors.lossPercentage ?? "", /cantidad vendible/);
 });

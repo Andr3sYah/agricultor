@@ -11,11 +11,13 @@ import {
 
 const initialValues: CalculatorValues = {
   productionQuantity: "",
+  lossPercentage: "0",
   salePricePerUnit: "",
   seeds: "",
   supplies: "",
   labor: "",
   transport: "",
+  postHarvest: "",
   other: "",
 };
 
@@ -27,11 +29,25 @@ const copFormatter = new Intl.NumberFormat("es-CO", {
 const percentFormatter = new Intl.NumberFormat("es-CO", {
   maximumFractionDigits: 1,
 });
+const quantityFormatter = new Intl.NumberFormat("es-CO", {
+  maximumFractionDigits: 3,
+});
 
 function ResultSummary({ result }: { result: CalculatorResult }) {
   const items: { label: string; value: string; emphasis?: boolean }[] = [
     { label: "Costo total", value: copFormatter.format(result.totalCost) },
-    { label: "Costo por unidad", value: copFormatter.format(result.unitCost) },
+    {
+      label: "Cantidad vendible (misma unidad)",
+      value: quantityFormatter.format(result.sellableQuantity),
+    },
+    {
+      label: "Pérdida estimada (misma unidad)",
+      value: quantityFormatter.format(result.lossQuantity),
+    },
+    {
+      label: "Costo por unidad vendible",
+      value: copFormatter.format(result.unitCost),
+    },
   ];
   if (result.expectedRevenue !== null && result.profit !== null) {
     items.push(
@@ -65,13 +81,13 @@ function ResultSummary({ result }: { result: CalculatorResult }) {
         ))}
       </dl>
       <div className="mt-4 rounded-xl border border-emerald-200 bg-white p-4 text-emerald-950">
-        <p className="text-sm font-medium">Precio por unidad para cubrir tus costos</p>
+        <p className="text-sm font-medium">Precio de equilibrio por unidad vendible</p>
         <p className="mt-1 text-xl font-semibold wrap-anywhere">
-          {copFormatter.format(result.wholePesoUnitCost)}
+          {copFormatter.format(result.breakEvenUnitPrice)}
         </p>
         <p className="mt-2 text-sm">
-          Redondeado hacia arriba a pesos enteros. Supone que vendes toda la
-          cantidad que anotaste.
+          Redondeado hacia arriba a pesos enteros. La ganancia estimada no
+          incluye impuestos ni otros cargos que no hayas registrado.
         </p>
       </div>
       {result.expectedRevenue === null ? (
@@ -134,12 +150,14 @@ export function AgriculturalCostCalculator() {
           {label}
         </label>
         <div className="mt-2 flex min-h-12 overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-emerald-800">
-          <span
-            aria-hidden="true"
-            className="flex items-center border-r border-slate-200 px-3 text-slate-600"
-          >
-            {field === "productionQuantity" ? "unid." : "$"}
-          </span>
+          {field !== "lossPercentage" && (
+            <span
+              aria-hidden="true"
+              className="flex items-center border-r border-slate-200 px-3 text-slate-600"
+            >
+              {field === "productionQuantity" ? "unid." : "$"}
+            </span>
+          )}
           <input
             aria-describedby={`${inputId}-hint${error ? ` ${errorId}` : ""}`}
             aria-invalid={Boolean(error)}
@@ -151,6 +169,14 @@ export function AgriculturalCostCalculator() {
             maxLength={24}
             value={values[field]}
           />
+          {field === "lossPercentage" && (
+            <span
+              aria-hidden="true"
+              className="flex items-center border-l border-slate-200 px-3 text-slate-600"
+            >
+              %
+            </span>
+          )}
         </div>
         <p className="mt-1 text-sm text-slate-600" id={`${inputId}-hint`}>
           {hint}
@@ -169,27 +195,33 @@ export function AgriculturalCostCalculator() {
       <fieldset className="space-y-5">
         <legend className="text-lg font-semibold">Producción y venta</legend>
         <p className="text-sm text-slate-700">
-          Escribe cuánto produces. Puedes calcular tus costos aunque todavía
-          no hayas decidido el precio de venta.
+          Anota la cantidad cosechada y descuenta una pérdida estimada para
+          calcular solo lo que podrías vender. Puedes dejar el precio pendiente.
         </p>
         <div className="grid gap-5 sm:grid-cols-2">
           {amountField(
             "productionQuantity",
-            "Cantidad de producción",
+            "Cantidad cosechada",
             "Usa la misma medida en toda la cuenta. Por ejemplo, 2,5 kilos.",
+          )}
+          {amountField(
+            "lossPercentage",
+            "Pérdida estimada",
+            "Porcentaje que no podrás vender por selección, daño u otras mermas. Deja 0 si no aplica.",
           )}
           {amountField(
             "salePricePerUnit",
             "Precio de venta por unidad en pesos (opcional)",
-            "Por ejemplo, 2.000 si vendes cada kilo a dos mil pesos.",
+            "Por ejemplo, 2.000 por cada kilo vendible.",
           )}
         </div>
       </fieldset>
 
       <fieldset className="space-y-5">
-        <legend className="text-lg font-semibold">Costos de producción</legend>
+        <legend className="text-lg font-semibold">Costos de producción y venta</legend>
         <p className="text-sm text-slate-700">
-          Escribe los costos en pesos. Si un costo no aplica, déjalo vacío.
+          Escribe el costo total de esta cosecha en pesos. Incluye los gastos
+          variables que correspondan; si un costo no aplica, déjalo vacío.
         </p>
         <div className="grid gap-5 sm:grid-cols-2">
           {COST_CATEGORIES.map(({ key, label }) => (

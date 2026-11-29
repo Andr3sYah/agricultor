@@ -62,13 +62,28 @@ Propuesta para el piloto: transferencia directa o contra entrega, según lo que 
 
 ## 5. Herramientas para gestionar el negocio
 
-| Herramienta | Utilidad | Prioridad propuesta |
-| --- | --- | --- |
-| Conversor de peso y valor en COP | Comprobar cuánto pesa y cuánto vale una venta aunque el precio esté por libra o arroba. | Mejorar la herramienta existente con ejemplos del piloto. |
-| Calculadora de costos y margen | Revisar si una venta cubre producción, empaque o transporte. | Validar qué costos usan los participantes y aprovechar la calculadora existente. |
-| Inventario y disponibilidad | Saber qué se puede ofrecer sin prometer lo ya reservado. | Priorizar actualización rápida. Probar lotes y fechas de disponibilidad solo si una oferta por producto resulta insuficiente. |
-| Resumen descargable de ventas y entregas | Preparar despachos con las cantidades y los precios registrados. | El productor ya puede descargar sus pedidos aceptados en CSV. Validar con el piloto el formato y si hace falta registrar entregas o cobros. |
-| Repetir una compra frecuente | Ahorrar tiempo a distribuidores que vuelven a comprar al mismo productor. | Evaluar cuando haya compras repetidas. Confirmar precio y cantidad actuales cada vez. |
+### Herramientas existentes comprobadas
+
+- **Productor:** inventario privado y ofertas publicadas, edición rápida de precio y disponibilidad, pedidos recibidos, resumen de cuenta, agenda de labores, conversor agrícola, calculadora de costos y margen, historial manual de cambios de precio y referencias SIPSA filtrables.
+- **Comprador:** catálogo, ficha y solicitud de pedido, seguimiento de pedidos, favoritos y avisos en su cuenta.
+- **Límites actuales relevantes:** la analítica es un historial manual (no pronósticos); SIPSA es una referencia de solo lectura y no cambia el precio de la oferta. La calculadora no guarda datos. Los pedidos aceptados ya se pueden descargar en CSV.
+
+### Mejoras a herramientas existentes (priorizadas)
+
+| Prioridad / herramienta | Mejora y cómo comprobarla | Valor con poca actividad | Esfuerzo / riesgo | Móvil y escritorio | Costo operativo |
+| --- | --- | --- | --- | --- | --- |
+| **P0 — Calculadora (implementada en este cambio)** | Descontar una merma configurable del rendimiento; sumar empaque y poscosecha como costo separado; mostrar cantidad vendible, costo unitario, precio de equilibrio, ingreso y ganancia/pérdida. Verificar con casos matemáticos, validación de 0–100 % y prueba de campos y rejilla adaptable. | Un productor puede saber si una cosecha cubre sus costos sin esperar pedidos del marketplace. | Bajo; riesgo bajo porque es una estimación transparente y sin impuestos supuestos. | Campos apilados en móvil y en dos columnas en pantallas amplias; resultados legibles en ambos tamaños. | Ninguno adicional: cálculo en navegador, sin guardar ni enviar datos. |
+| **P1 — Inventario y conversor** | En el piloto, medir el tiempo para cambiar existencias/precio desde el teléfono y comprobar las unidades usadas. Añadir filtros o ayudas solo si productores con varios productos los necesitan; no duplicar los controles rápidos que ya existen. | Facilita el trabajo de una persona que publica pocas ofertas y puede actualizar desde el campo. | Bajo/medio; validar términos, tamaños táctiles y riesgo de confundir reservado con disponible. | Probar ancho móvil estrecho, teclado y escritorio; conservar formularios de una columna en móvil y rejillas amplias donde quepan. | Ninguno previsto; mantener las operaciones actuales y evitar consultas repetidas. |
+| **P2 — Analítica manual y SIPSA** | Aclarar fecha, unidad, mercado y contexto al comparar registros. Probar que una observación antigua se identifica como tal y nunca sustituye el precio propio. | Da contexto para decidir incluso antes de concretar una venta, sin prometer una predicción. | Bajo; el riesgo principal es interpretar una referencia como cotización. | Mantener filtros y tablas utilizables sin desplazamiento horizontal innecesario en teléfono; validar tabla amplia en escritorio. | Mantener la importación SIPSA manual e idempotente; no añadir scraping, sincronización programada ni llamadas pagadas. |
+
+### Herramientas nuevas propuestas (no implementadas)
+
+| Prioridad / herramienta | Alcance y criterio para decidir | Valor con poca actividad | Esfuerzo / riesgo | Móvil y escritorio | Costo operativo |
+| --- | --- | --- | --- | --- | --- |
+| **P3 — Presupuesto de compra multi-producto (condicionado al piloto)** | Prototipo client-side para anotar producto, cantidad, unidad y precio y ver el total estimado; no reserva existencias ni confirma precios. Construir solo si compradores reportan que hoy consolidan varias ofertas manualmente. Criterio: un comprador puede revisar y corregir el total antes de enviar solicitudes separadas, sin crear pedidos implícitos. | Útil para una tienda o distribuidor que compra a varios productores, aunque el marketplace aún tenga pocas ofertas. | Medio; riesgo de aparentar una cotización o reserva confirmada. | Filas editables apiladas en móvil; tabla o filas compactas en escritorio; total siempre visible y accesible. | Ninguno si permanece en el cliente y no conserva datos ni incorpora servicios externos. |
+| **P4 — Bitácora guardada de costos por cosecha (pospuesta)** | Evaluar solo si productores solicitan comparar temporadas; definir antes privacidad, respaldo y eliminación de datos. No convertir la calculadora actual en un servicio de registro sin esa validación. | Aporta valor entre ventas, pero solo si se usa en varias cosechas. | Medio/alto por persistencia y sensibilidad de datos. | Requeriría validar entrada rápida en campo y lectura/comparación en escritorio. | Evitar una base de datos, tareas programadas o infraestructura nueva hasta demostrar demanda y presupuesto. |
+
+**Regla de implementación:** priorizar tareas que den valor al negocio de una sola persona; usar pruebas reproducibles, componentes existentes y cálculo local. No agregar APIs, proveedores pagos, tablas, cron, sincronización automática ni workflows/Actions por defecto. No aplicar impuestos o tarifas universales: cualquier cálculo fiscal queda fuera hasta contar con fuente vigente y reglas según el caso.
 
 ## Orden de trabajo y criterio para avanzar
 
