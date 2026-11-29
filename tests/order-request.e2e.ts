@@ -1081,7 +1081,7 @@ async function main(): Promise<void> {
       await agendaForm.getByRole("button", { name: "Agregar a mi agenda" }).click();
       await expect(comingTasks.getByText("Papa para regar hoy", { exact: true })).toBeVisible();
       await producerPage.goto(`${baseURL}/mi-cuenta`);
-      await expect(producerPage.getByRole("region", { name: "Herramientas" }))
+      await expect(producerPage.getByRole("region", { name: "Accesos de vendedor" }))
         .toContainText("1 labor para hoy");
       await producerPage.getByRole("link", { name: "Abrir mi agenda" }).click();
       await expect(comingTasks.getByText("Papa para regar hoy", { exact: true })).toBeVisible();
