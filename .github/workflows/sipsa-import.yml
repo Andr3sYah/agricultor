@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   import:
+    environment: pdn
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
