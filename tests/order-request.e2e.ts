@@ -1119,6 +1119,40 @@ async function main(): Promise<void> {
       await rescheduled.getByRole("button", { name: "Sí, eliminar labor" }).click();
       await expect(rescheduled).toHaveCount(0);
       await expect(comingTasks.getByText("Papa para cosechar")).toBeVisible();
+      await producerPage.setViewportSize({ width: 320, height: 640 });
+      await producerPage.goto(`${baseURL}/mi-cuenta`);
+      const accountNavigation = producerPage.getByRole("navigation", {
+        name: "Gestión de cuenta",
+      });
+      await accountNavigation
+        .getByRole("link", { name: "Gestionar inventario" })
+        .waitFor();
+      await accountNavigation
+        .getByRole("link", { name: "Analítica manual" })
+        .waitFor();
+      assert.equal(
+        await accountNavigation.evaluate(
+          (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
+        ),
+        2,
+        "Account shortcuts should use two columns on mobile.",
+      );
+      assert.equal(
+        await producerPage.locator("html").evaluate(
+          (root) => root.scrollWidth <= root.clientWidth,
+        ),
+        true,
+        "The account page should fit a 320px viewport without horizontal scrolling.",
+      );
+      await producerPage.setViewportSize({ width: 1280, height: 720 });
+      await producerPage.reload();
+      assert.equal(
+        await accountNavigation.evaluate(
+          (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
+        ),
+        4,
+        "Account shortcuts should use four columns on desktop.",
+      );
       await producerPage.setViewportSize({ width: 1280, height: 720 });
       await producerPage.goto(`${baseURL}/mi-cuenta/pedidos`);
       const producerOrdersSection = producerPage.getByRole("region", {
