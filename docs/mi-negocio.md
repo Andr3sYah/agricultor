@@ -12,9 +12,9 @@ El productor debe poder cotizar en la finca, registrar una venta en la plaza y s
 
 ## 2. Registrar ventas externas y convertir cotizaciones
 
-- [ ] Registrar canal (plaza, finca, WhatsApp u otro), fecha, medio de pago, valor recibido, cliente opcional en ventas de contado y líneas con nombre, unidad y precio históricos. Ofrecer «Convertir en venta» con confirmación explícita y revisión de existencias actuales.
-- [ ] Separar ventas externas de pedidos de la plataforma. Guardar cabecera y líneas en una transacción con clave única por vendedor y operación. Recalcular totales en servidor. Validar propiedad y unidad. Descontar solo disponibilidad suficiente, sin tocar reservas. Ordenar las actualizaciones por ID para disminuir conflictos.
-- [ ] Al anular, registrar la reversión una sola vez. Exigir revisión si cambió la unidad o hay abonos. No borrar el historial.
+- [x] Registrar canal (plaza, finca, WhatsApp u otro), fecha, medio de pago, valor recibido, cliente opcional en ventas de contado y líneas con nombre, unidad y precio históricos. Ofrecer «Convertir en venta» con confirmación explícita y revisión de existencias actuales.
+- [x] Separar ventas externas de pedidos de la plataforma. Guardar cabecera y líneas en una transacción con clave única por vendedor y operación. Recalcular totales en servidor. Validar propiedad y unidad. Descontar solo disponibilidad suficiente, sin tocar reservas. Ordenar las actualizaciones por ID para disminuir conflictos.
+- [x] Al anular, registrar la reversión una sola vez. Exigir revisión si cambió la unidad o hay abonos. No borrar el historial.
 - Probar doble toque, reconexión, dos ventas por la última unidad y una venta que compite con un pedido. Si una línea falla, no debe cambiar ninguna. Un pedido ya aceptado no se vuelve a descontar.
 
 ## 3. Clientes, fiados y abonos

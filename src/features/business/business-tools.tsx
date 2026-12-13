@@ -1,5 +1,6 @@
 "use client";
 
+import { SaleForm } from "./sale-form";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
@@ -72,6 +73,7 @@ function StoreCode({ url }: { url: string | null }) {
 export function BusinessTools({ items, shop, profileUrl }: {
   items: StockItem[]; shop: string; profileUrl: string | null;
 }) {
+  const [saved, setSaved] = useState(false);
   const [lines, setLines] = useState<QuoteLine[]>([]);
   const [buyer, setBuyer] = useState("");
   const [hours, setHours] = useState(48);
@@ -86,6 +88,7 @@ export function BusinessTools({ items, shop, profileUrl }: {
   function add(id: string) {
     const item = available.find(option => option.id === id);
     if (!item) return;
+    setSaved(false);
     setLines([...lines, { item, quantity: Number(item.stock) < 1 ? item.stock : "1", price: item.priceCOP?.toString() ?? "" }]);
   }
   function update(id: string, values: Partial<Pick<QuoteLine, "price" | "quantity">>) {
@@ -108,6 +111,8 @@ export function BusinessTools({ items, shop, profileUrl }: {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] print:block">
       <section className={panel + " print:border-0 print:p-0"}>
         <h2 className="text-3xl font-bold print:hidden" tabIndex={-1} ref={heading}>{preview ? "Revisar cotización" : "Nueva cotización"}</h2>
+        <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/ventas">Historial de ventas externas</Link>
+        {saved && !lines.length && <p role="status" className="rounded-xl bg-surface-accent p-4">Venta registrada. Actualizamos las existencias.</p>}
         {preview ? <>
           <p className="rounded-xl bg-surface-accent p-4 leading-7 whitespace-pre-wrap wrap-anywhere print:p-0">{preview}</p>
           <div className="flex flex-wrap gap-3 print:hidden">
@@ -116,9 +121,17 @@ export function BusinessTools({ items, shop, profileUrl }: {
             <button className={secondary} onClick={copy}>Copiar texto</button>
             <button className={secondary} onClick={() => show("")}>Editar cotización</button>
           </div>
+          <SaleForm quote={quote} customer={buyer} done={() => {
+            setSaved(true);
+            setLines([]);
+            setBuyer("");
+            setFreight("");
+            setDiscount("");
+            show("");
+          }} />
           <p className="print:hidden" role="status">{copyStatus}</p>
         </> : <>
-          <p className="text-sm">Los cambios se quedan en esta pestaña hasta que recargues o salgas. Cotizar no cambia precios ni reserva inventario.</p>
+          <p className="text-sm">Los cambios se quedan en esta pestaña hasta que recargues o salgas. Para registrar una venta externa, prepara la cotización y elige «Convertir en venta». Cotizar no cambia precios ni reserva inventario.</p>
           <label className="block font-semibold">Cliente (opcional)
             <input className={field} maxLength={80} value={buyer} placeholder="Nombre del cliente o negocio" onChange={e => setBuyer(e.target.value)} />
           </label>

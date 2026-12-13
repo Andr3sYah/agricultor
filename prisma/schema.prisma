@@ -42,6 +42,7 @@ enum OrderNotificationStatus {
 }
 
 model User {
+  externalSales ExternalSale[]
   id            String     @id
   name          String
   email         String     @unique
@@ -372,4 +373,38 @@ model RateLimit {
   key         String @unique
   count       Int
   lastRequest BigInt
+}
+
+model ExternalSale {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  operation String
+  fingerprint String
+  customer String?
+  channel String
+  method String
+  soldOn DateTime @db.Date
+  freight BigInt
+  discount BigInt
+  total BigInt
+  received BigInt
+  createdAt DateTime @default(now())
+  voidedAt DateTime?
+  lines ExternalSaleLine[]
+
+  @@unique([ownerId, operation])
+  @@index([ownerId, createdAt, id])
+}
+
+model ExternalSaleLine {
+  saleId String
+  sale ExternalSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  name String
+  unit String
+  quantity Decimal @db.Decimal(12, 3)
+  priceCOP Int
+
+  @@id([saleId, productId])
 }
