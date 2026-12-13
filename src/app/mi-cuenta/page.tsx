@@ -65,6 +65,9 @@ export default async function AccountPage({
         {dashboard && (
           <section aria-labelledby="account-links-title" className={card}>
             <h2 id="account-links-title" className="font-serif text-2xl font-bold">Accesos de vendedor</h2>
+            <Link className="mt-3 flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-accent px-4 py-3 text-primary" href="/mi-cuenta/negocio" prefetch={false}>
+              <strong>Mi negocio</strong><span className="text-sm">Cotizaciones, existencias y QR →</span>
+            </Link>
             {todayCount > 0 && (
               <p className="mt-2 text-sm text-emerald-950">
                 {todayCount === 1 ? "1 labor para hoy" : `${todayCount} labores para hoy`}
