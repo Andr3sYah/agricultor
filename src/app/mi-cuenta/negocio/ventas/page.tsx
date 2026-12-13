@@ -19,12 +19,18 @@ export default async function History({ searchParams }: { searchParams: Promise<
     where: { ownerId: identity.userId, customerId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 11, skip: (page - 1) * 10,
-    include: { lines: true, account: { select: { phone: true, ownerId: true } }, payments: { orderBy: { createdAt: "desc" } } },
+    select: {
+      id: true, soldOn: true, channel: true, method: true, customer: true, customerId: true,
+      total: true, received: true, freight: true, discount: true, voidedAt: true,
+      lines: { select: { productId: true, name: true, quantity: true, unit: true, priceCOP: true } },
+      account: { select: { phone: true, ownerId: true } },
+      payments: { orderBy: { createdAt: "desc" }, select: { id: true, amount: true, method: true, createdAt: true } },
+    },
   });
   return <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8">
-    <Link href="/mi-cuenta/negocio" className="font-bold text-primary underline">Volver a Mi negocio</Link>
+    <Link prefetch={false} href="/mi-cuenta/negocio" className="font-bold text-primary underline">Volver a Mi negocio</Link>
     <h1 className="text-3xl font-bold">Ventas externas</h1>
-    <Link className="underline" href="/mi-cuenta/negocio/clientes">Clientes y fiados</Link>
+    <Link prefetch={false} className="underline" href="/mi-cuenta/negocio/clientes">Clientes y fiados</Link>
     {!sales.length && <p>No hay ventas en esta página.</p>}
     {sales.slice(0,10).map(sale => <article key={sale.id} className="space-y-2 rounded-2xl border border-border bg-surface p-5 wrap-anywhere">
       <p>{sale.soldOn.toLocaleDateString("es-CO", { timeZone: "UTC" })} · {sale.channel} · {sale.method}</p>
@@ -49,8 +55,8 @@ export default async function History({ searchParams }: { searchParams: Promise<
       </>}
     </article>)}
     <nav className="flex gap-6 font-semibold underline">
-      {page > 1 && <Link href={paging + (page - 1)}>Más recientes</Link>}
-      {sales.length > 10 && <Link href={paging + (page + 1)}>Más antiguas</Link>}
+      {page > 1 && <Link prefetch={false} href={paging + (page - 1)}>Más recientes</Link>}
+      {sales.length > 10 && <Link prefetch={false} href={paging + (page + 1)}>Más antiguas</Link>}
     </nav>
   </main>;
 }

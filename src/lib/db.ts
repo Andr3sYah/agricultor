@@ -49,7 +49,7 @@ export function getPrismaClient(): PrismaClient {
   const client = new PrismaClient({
     adapter: testDatabaseUrl
       ? createTestAdapter(testDatabaseUrl)
-      : new PrismaPg(productionPool ??= new Pool({ connectionString: databaseUrl })),
+      : new PrismaPg(productionPool ??= new Pool({ connectionString: databaseUrl, max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000 })),
   });
   prismaClient = client;
 

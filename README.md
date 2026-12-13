@@ -29,6 +29,14 @@ Aplica `20261213210000_harvest_stock` antes de desplegar esta entrega. La migrac
 
 Consulta el [plan de entregas y pruebas](docs/mi-negocio.md).
 
+## Consumo en planes gratuitos
+
+- Neon usa hasta tres conexiones por instancia del servidor web. El total depende de cuántas instancias abra Vercel. Usa la URL agrupada de Neon y revisa conexiones, horas de cómputo y transferencia en el panel.
+- La vista de caja pide 20 movimientos y uno adicional para detectar la página siguiente. PostgreSQL resume todos los movimientos del período por día y los productos por unidad. Solo la descarga CSV solicita el detalle completo del período.
+- La lista de productos y mercados de SIPSA se revalida cada hora. Las consultas de precios leen directamente las referencias disponibles. Una variedad nueva puede aparecer en la búsqueda antes que en las sugerencias.
+- Los accesos principales de Mi cuenta y Mi negocio cargan sus destinos al pulsarlos. En Vercel revisa transferencia, invocaciones y transformaciones de imágenes. En Cloudinary revisa almacenamiento, transformaciones y ancho de banda.
+- GitHub ejecuta CI en solicitudes de cambio y al actualizar main. Para probar una rama sin PR usa la ejecución manual de CI. Una actualización cancela la ejecución anterior del mismo PR. El importador de SIPSA sigue su horario independiente.
+
 ## Requisitos
 
 - Node.js compatible con Next.js 16 (verificado localmente con 20.20.2).

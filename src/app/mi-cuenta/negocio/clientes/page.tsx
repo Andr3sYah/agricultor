@@ -29,7 +29,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
   });
   const href = path + "?q=" + encodeURIComponent(q) + "&pagina=";
   return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
-    <Link href="/mi-cuenta/negocio" className="font-bold underline">Volver a Mi negocio</Link>
+    <Link prefetch={false} href="/mi-cuenta/negocio" className="font-bold underline">Volver a Mi negocio</Link>
     <h1 className="text-3xl font-bold">Clientes y fiados</h1>
     <p>Directorio privado. Archivar conserva los saldos y permite seguir registrando abonos.</p>
     <form action={editCustomer} className="grid gap-3 rounded-2xl bg-surface-accent p-4 sm:grid-cols-2">
@@ -45,7 +45,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
       return <article key={c.id} className="rounded-2xl border border-border p-4 wrap-anywhere">
         <h2 className="text-xl font-bold">{c.name}{c.archived && " · Archivado"}</h2>
         <p>{c.phone}</p><p className="font-semibold">Por cobrar {money(balance)} COP</p>
-        <Link className="inline-block py-3 underline" href={"/mi-cuenta/negocio/ventas?cliente=" + c.id}>Ver ventas y abonos</Link>
+        <Link prefetch={false} className="inline-block py-3 underline" href={"/mi-cuenta/negocio/ventas?cliente=" + c.id}>Ver ventas y abonos</Link>
         <form action={editCustomer}>
           <input type="hidden" name="id" value={c.id} />
           <button name="archive" value={c.archived ? "no" : "yes"} className="min-h-11 underline">{c.archived ? "Reactivar" : "Archivar"}</button>
@@ -53,8 +53,8 @@ export default async function Customers({ searchParams }: { searchParams: Promis
       </article>;
     })}
     <nav className="flex gap-6 underline">
-      {page > 1 && <Link href={href + (page - 1)}>Anterior</Link>}
-      {customers.length > 20 && <Link href={href + (page + 1)}>Siguiente</Link>}
+      {page > 1 && <Link prefetch={false} href={href + (page - 1)}>Anterior</Link>}
+      {customers.length > 20 && <Link prefetch={false} href={href + (page + 1)}>Siguiente</Link>}
     </nav>
   </main>;
 }

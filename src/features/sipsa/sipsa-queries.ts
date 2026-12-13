@@ -104,32 +104,27 @@ export async function listSipsaReferences({
   filters: SipsaReferenceFilters;
   page: number;
   now?: Date;
-}) {
+}, database = prisma) {
   const cte = latestCte(buildSipsaReferenceWhere(filters));
   const currentFilter = freshnessWhere(filters, now);
-  const [countRows] = await prisma.$queryRaw<Array<{ total: bigint }>>(
-    Prisma.sql`${cte}
-      SELECT COUNT(*)::bigint AS "total"
-      FROM latest
-      ${currentFilter}
-    `,
-  );
-  const total = Number(countRows?.total ?? BigInt(0));
-  const totalPages = Math.max(1, Math.ceil(total / SIPSA_PAGE_SIZE));
-  const currentPage = Math.min(Math.max(1, page), totalPages);
-  const offset = (currentPage - 1) * SIPSA_PAGE_SIZE;
-  const rows = await prisma.$queryRaw<SipsaPriceTableRow[]>(
-    Prisma.sql`${cte}
-      SELECT *
-      FROM latest
-      ${currentFilter}
-      ORDER BY
-        "productName", "variety" NULLS FIRST, "presentation" NULLS FIRST,
-        "market", "unit"
+  // One snapshot for the count and the page, including out-of-range requests.
+  const requested = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const data = await database.$queryRaw<Array<SipsaPriceTableRow & { total: bigint }>>(
+    Prisma.sql`${cte},
+      filtered AS MATERIALIZED (SELECT * FROM latest ${currentFilter}),
+      tally AS (SELECT COUNT(*) AS total FROM filtered)
+      SELECT filtered.*, tally.total FROM filtered CROSS JOIN tally
+      ORDER BY "productName", "variety" NULLS FIRST, "presentation" NULLS FIRST, "market", "unit"
       LIMIT ${SIPSA_PAGE_SIZE}
-      OFFSET ${offset}
+      OFFSET (SELECT LEAST(${requested}::bigint - 1, (total - 1) / ${SIPSA_PAGE_SIZE}::bigint) * ${SIPSA_PAGE_SIZE} FROM tally)
     `,
   );
-
-  return { rows, total, currentPage, totalPages };
+  const total = Number(data[0]?.total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / SIPSA_PAGE_SIZE));
+  const rows = data.map(({ total: count, ...row }) => {
+    // Keep the PostgreSQL bigint out of the serializable price rows.
+    void count;
+    return row;
+  });
+  return { rows, total, currentPage: Math.min(requested, totalPages), totalPages };
 }

@@ -43,7 +43,7 @@ function Inventory({ items }: { items: StockItem[] }) {
           {watched.minimum && <><p role="status">Alerta activa en {amountLabel(watched.minimum, watched.unit)}</p>
             <button className={secondary} name="mode" value="remove" formNoValidate>Quitar alerta</button></>}
         </form>
-        <Link href="/mi-cuenta/avisos" className="font-bold underline">Consultar avisos</Link>
+        <Link prefetch={false} href="/mi-cuenta/avisos" className="font-bold underline">Consultar avisos</Link>
       </details>
       <p className="text-sm">Revisa qué productos están en el mínimo o por debajo. El límite solo se usa en esta consulta.</p>
       <label className="block font-semibold">Unidad de inventario
@@ -134,10 +134,10 @@ export function BusinessTools({ items, shop, profileUrl }: {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] print:block">
       <section className={panel + " print:border-0 print:p-0"}>
         <h2 className="text-3xl font-bold print:hidden" tabIndex={-1} ref={heading}>{preview ? "Revisar cotización" : "Nueva cotización"}</h2>
-        <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/ventas">Historial de ventas externas</Link>
-        <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/clientes">Clientes y fiados</Link>
-        <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/caja">Caja y reportes</Link>
-        <div className="flex flex-wrap gap-4 font-semibold text-primary underline print:hidden"><Link href="/mi-cuenta/agenda#cosechas">Calendario de cosechas</Link><Link href="/mi-cuenta/calculadora">Comparar rentabilidad</Link></div>
+        <Link prefetch={false} className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/ventas">Historial de ventas externas</Link>
+        <Link prefetch={false} className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/clientes">Clientes y fiados</Link>
+        <Link prefetch={false} className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/caja">Caja y reportes</Link>
+        <div className="flex flex-wrap gap-4 font-semibold text-primary underline print:hidden"><Link prefetch={false} href="/mi-cuenta/agenda#cosechas">Calendario de cosechas</Link><Link prefetch={false} href="/mi-cuenta/calculadora">Comparar rentabilidad</Link></div>
         {saved && !lines.length && <p role="status" className="rounded-xl bg-surface-accent p-4">Venta registrada. Actualizamos las existencias.</p>}
         {preview ? <>
           <p className="rounded-xl bg-surface-accent p-4 leading-7 whitespace-pre-wrap wrap-anywhere print:p-0">{preview}</p>
@@ -167,7 +167,7 @@ export function BusinessTools({ items, shop, profileUrl }: {
               {available.map(item => <option key={item.id} value={item.id}>{item.name} · {amountLabel(item.stock, item.unit)}</option>)}
             </select>
           </label>
-          {!available.length && !lines.length && <Link className={secondary} href="/mi-cuenta/productos">Gestionar inventario</Link>}
+          {!available.length && !lines.length && <Link prefetch={false} className={secondary} href="/mi-cuenta/productos">Gestionar inventario</Link>}
           {lines.map(({ item, quantity, price }, index) => (
             <fieldset key={item.id} className="min-w-0 rounded-xl border border-border bg-background p-3">
               <legend className="max-w-full px-1 font-bold wrap-anywhere">{item.name}</legend>

@@ -23,13 +23,13 @@ export default async function Cash({ searchParams }: { searchParams: Promise<{ d
   const from = String(params.desde ?? now.slice(0,7) + "-01");
   const to = String(params.hasta ?? now);
   const dates = period(from, to);
-  const report = dates && await cashReport(prisma, user.userId, dates);
   const query = "?" + new URLSearchParams({ desde: from, hasta: to });
   const page = Number(params.pagina || 1);
-  if (!Number.isSafeInteger(page) || page < 1) redirect(path);
+  if (!Number.isSafeInteger(page) || page < 1 || page > 100000) redirect(path);
+  const report = dates && await cashReport(prisma, user.userId, dates, page);
   const operation = randomUUID();
   return <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-8 wrap-anywhere">
-    <Link href="/mi-cuenta/negocio" className="font-bold underline">Volver a Mi negocio</Link>
+    <Link prefetch={false} href="/mi-cuenta/negocio" className="font-bold underline">Volver a Mi negocio</Link>
     <h1 className="text-3xl font-bold">Caja y reportes</h1>
     <form className="grid items-end gap-3 sm:grid-cols-3">
       <label className="min-w-0">Desde<input className={field} type="date" name="desde" defaultValue={from} required max={now} /></label>
@@ -37,10 +37,10 @@ export default async function Cash({ searchParams }: { searchParams: Promise<{ d
       <button className={button}>Consultar</button>
     </form>
     <nav className="flex flex-wrap gap-4 font-semibold underline">
-      <Link href={path + "?desde=" + now + "&hasta=" + now}>Hoy</Link>
-      <Link href={path}>Este mes</Link>
+      <Link prefetch={false} href={path + "?desde=" + now + "&hasta=" + now}>Hoy</Link>
+      <Link prefetch={false} href={path}>Este mes</Link>
       {report && <a href={path + "/csv" + query}>Descargar CSV</a>}
-      <Link href={"/mi-cuenta/pedidos/despacho" + (report ? query : "")}>Ver despachos</Link>
+      <Link prefetch={false} href={"/mi-cuenta/pedidos/despacho" + (report ? query : "")}>Ver despachos</Link>
     </nav>
     {!report ? <p role="alert">Selecciona hasta 31 días consecutivos, sin fechas futuras.</p> : <>
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -66,7 +66,7 @@ export default async function Cash({ searchParams }: { searchParams: Promise<{ d
       <section className={panel}>
         <h2 className="text-xl font-bold">Movimientos manuales</h2>
         {!report.entries.length && <p>Sin movimientos manuales en estas fechas.</p>}
-        {report.entries.slice((page-1)*20,page*20).map(e => <div key={e.id} className="border-t border-border pt-3">
+        {report.entries.slice(0,20).map(e => <div key={e.id} className="border-t border-border pt-3">
           <p>{e.day.toISOString().slice(0,10)} · {e.category} {e.crop && "· " + e.crop}</p>
           <strong>{e.income ? "Ingreso" : "Gasto"} {money(e.amount)}</strong>
           {e.voidedAt ? <span> · Anulado</span> : <details><summary className="cursor-pointer py-2 underline">Anular movimiento</summary>
@@ -74,8 +74,8 @@ export default async function Cash({ searchParams }: { searchParams: Promise<{ d
           </details>}
         </div>)}
         <nav className="flex gap-4 underline">
-          {page > 1 && <Link href={path + query + "&pagina=" + (page-1)}>Anterior</Link>}
-          {report.entries.length > page*20 && <Link href={path + query + "&pagina=" + (page+1)}>Siguiente</Link>}
+          {page > 1 && <Link prefetch={false} href={path + query + "&pagina=" + (page-1)}>Anterior</Link>}
+          {report.entries.length > 20 && <Link prefetch={false} href={path + query + "&pagina=" + (page+1)}>Siguiente</Link>}
         </nav>
       </section>
       <section className={panel}>
