@@ -15,6 +15,10 @@ En **Mi negocio → Clientes y fiados**, registra un cliente privado con celular
 
 Para habilitar clientes, aplica también `20261213190000_customer_credit` después de la migración de ventas. Con las variables de la base de destino configuradas y un respaldo verificado, ejecuta `npx prisma migrate deploy` y verifica con `npx prisma migrate status`. Las ventas anteriores mantienen sus datos y no se vinculan automáticamente por nombre.
 
+**Mi negocio → Caja y reportes** requiere la migración adicional `20261213200000_cash_book`. Elige hoy, el mes en curso o hasta 31 días consecutivos. Los movimientos manuales se registran dentro del período seleccionado. La fecha propuesta es el último día del filtro. Usa la categoría y el cultivo para identificar otros ingresos y gastos. El CSV incluye el detalle del período y puede abrirse en una hoja de cálculo con separador de punto y coma.
+
+Los pedidos aceptados suman el producto redondeado al peso y el transporte registrado. Los cobros de pedidos utilizan el comprobante confirmado. Los pagos iniciales se atribuyen a la fecha de venta y los abonos al día de registro en Colombia. Los saldos muestran lo pendiente hoy por las ventas del período. El flujo neto es el dinero recibido menos los gastos registrados. Las anulaciones excluyen el movimiento del período original y conservan el registro.
+
 Consulta el [plan de entregas y pruebas](docs/mi-negocio.md).
 
 ## Requisitos

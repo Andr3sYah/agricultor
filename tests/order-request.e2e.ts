@@ -681,7 +681,7 @@ async function main(): Promise<void> {
       await expect(anonymousPage.getByLabel("Municipio")).toHaveValue("");
       await expect(anonymousPage.getByLabel("Ordenar por")).toHaveValue("");
       await expect(resetFilters).toHaveCount(0);
-      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos", "/mi-cuenta/negocio", "/mi-cuenta/negocio/ventas", "/mi-cuenta/negocio/clientes"]) {
+      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos", "/mi-cuenta/negocio", "/mi-cuenta/negocio/ventas", "/mi-cuenta/negocio/clientes", "/mi-cuenta/negocio/caja"]) {
         await anonymousPage.goto(`${baseURL}${path}`);
         await expect(
           anonymousPage,
@@ -1125,6 +1125,22 @@ async function main(): Promise<void> {
       const reminder = await business.getByRole("link", { name: "Preparar recordatorio por WhatsApp" }).getAttribute("href");
       assert.ok(reminder && new URL(reminder).searchParams.get("text")?.includes("$200.000"));
       await expect(business.getByRole("button", { name: "Anular venta" })).toHaveCount(0);
+      await business.getByRole("link", { name: "Volver a Mi negocio" }).click();
+      await business.getByRole("link", { name: "Caja y reportes" }).click();
+      await expect(business.getByText("Abonos recibidos").locator("..")).toContainText("$100.000");
+      await business.getByLabel("Valor en pesos").fill("25000");
+      await business.getByLabel("Categoría").fill("Transporte");
+      await business.getByLabel("Cultivo (opcional)").fill("Papa capira");
+      await business.getByRole("button", { name: "Guardar movimiento" }).click();
+      await expect(business.getByText("Flujo neto").locator("..")).toContainText("$75.000");
+      assert.ok(await business.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "cash mobile overflow");
+      const csvHref = await business.getByRole("link", { name: "Descargar CSV" }).getAttribute("href");
+      const csvResponse = await producerContext.request.get(new URL(csvHref!,baseURL).href);
+      assert.equal(csvResponse.status(), 200);
+      assert.ok((await csvResponse.text()).includes("Papa capira"));
+      await business.getByText("Anular movimiento", { exact: true }).click();
+      await business.getByRole("button", { name: "Confirmar anulación" }).click();
+      await expect(business.getByText("Flujo neto").locator("..")).toContainText("$100.000");
       await business.close();
       await publicCatalog.goto(harvestCatalogUrl);
       await publicCatalog.getByLabel("Nombre del producto").fill(`pApA E2E ${suffix}`);

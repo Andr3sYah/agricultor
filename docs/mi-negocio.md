@@ -25,8 +25,8 @@ El productor debe poder cotizar en la finca, registrar una venta en la plaza y s
 
 ## 4. Caja, resumen de ventas y reportes
 
-- [ ] Libro de ingresos y gastos por categoría, periodo y cultivo. Separar ventas, dinero cobrado, saldo por cobrar, gastos y flujo neto. Distinguir cobros de pedidos de cobros externos. No registrar como ingreso un pedido pendiente ni contar un abono dos veces.
-- [ ] Resumen diario y mensual con filtros de fechas en America/Bogota, productos vendidos por unidad y exportación CSV protegida contra fórmulas. Enlazar los reportes de despacho existentes.
+- [x] Libro de ingresos y gastos por categoría, periodo y cultivo. Separar ventas, dinero cobrado, saldo por cobrar, gastos y flujo neto. Distinguir cobros de pedidos de cobros externos. No registrar como ingreso un pedido pendiente ni contar un abono dos veces.
+- [x] Resumen diario y mensual con filtros de fechas en America/Bogota, productos vendidos por unidad y exportación CSV protegida contra fórmulas. Enlazar los reportes de despacho existentes.
 - Verificar el cierre de mes y que los totales coincidan con las operaciones de origen, incluidos anulaciones, fletes, descuentos y cobros parciales.
 
 ## 5. Planificación agrícola y seguimiento
