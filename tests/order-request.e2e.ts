@@ -163,6 +163,7 @@ async function startServer(
   const server = spawn(
     process.execPath,
     [
+      "--import", "./tests/cloudinary-stub.mjs",
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -173,6 +174,7 @@ async function startServer(
     {
       env: {
         ...process.env,
+        CLOUDINARY_URL: "cloudinary://123456:secret@e2e-cloud",
         AUTH_SECRET:
           process.env.AUTH_SECRET ?? randomBytes(32).toString("base64url"),
         DATABASE_URL: databaseUrl,
@@ -766,6 +768,7 @@ async function main(): Promise<void> {
       await expect(costResult).toContainText(/Ingreso esperado\s*\$\s*5\.000/);
       await expect(costResult).toContainText(/Ganancia o pérdida\s*\$\s*3\.749,5/);
       await producerPage.goto(`${baseURL}/mi-cuenta/productos`);
+      await expect(producerPage.locator('a[href="/mi-cuenta/perfil-vendedor"]')).toHaveCount(0);
       const draftName = `Borrador venta E2E ${suffix}`;
       await producerPage.getByLabel("Nombre del producto").fill(draftName);
       await producerPage.getByLabel("Categoría", { exact: true }).selectOption("TUBERS");
@@ -783,7 +786,8 @@ async function main(): Promise<void> {
       await producerPage.getByRole("combobox", { name: "Municipio", exact: true }).selectOption(municipality);
       await producerPage.getByLabel("Teléfono de contacto").fill("3001234567");
       await producerPage.getByLabel("Correo de contacto").fill(producerEmail);
-      await producerPage.getByText("Más opciones del perfil", { exact: true }).click();
+      await expect(producerPage.getByLabel("Descripción")).toBeVisible();
+      await producerPage.getByLabel("Ubicación exacta (opcional)").fill("Finca privada E2E");
       await producerPage.getByLabel("Descripción").fill("Distribuimos papa y hortalizas.");
       await producerPage
         .getByRole("checkbox", { name: "Acepto publicar mi teléfono y correo para recibir consultas de compradores." })
@@ -1011,7 +1015,10 @@ async function main(): Promise<void> {
       await expect(publicCatalog.getByRole("heading", { name: "Distribución de prueba" })).toBeVisible();
       await expect(publicCatalog.getByText("Distribuimos papa y hortalizas.")).toBeVisible();
       await expect(publicCatalog.getByText("Cosechas de Antioquia")).toBeVisible();
-      await expect(publicCatalog.getByText(/Ubicación aproximada/)).toHaveCount(0);
+      await expect(publicCatalog.locator("p").filter({ hasText: "Ubicación aproximada" })).toContainText("Medellín, Antioquia");
+      await expect(publicCatalog.getByText("Finca privada E2E", { exact: false })).toHaveCount(0);
+      await expect(publicCatalog.getByRole("link", { name: "Editar mis datos" })).toHaveCount(0);
+      assert.equal(await publicCatalog.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await expect(publicCatalog.getByRole("link", { name: harvestName })).toBeVisible();
       const publicProfileUrl = publicCatalog.url();
       await publicCatalog.goto(harvestCatalogUrl);
@@ -2006,7 +2013,73 @@ async function main(): Promise<void> {
         "No hay disponibilidad para nuevas solicitudes en este momento. Vuelve a consultar más tarde.",
       );
 
-      await producerPage.goto(`${baseURL}/mi-cuenta/perfil-vendedor`);
+      await producerPage.goto(`${baseURL}/mi-cuenta`);
+      await producerPage.getByRole("link", { name: "Editar mis datos" }).click();
+      await expect(producerPage.getByLabel("Nombre del vendedor o negocio")).toHaveValue("Distribución de prueba");
+      await expect(producerPage.getByLabel("Descripción")).toHaveValue("Distribuimos papa y hortalizas.");
+      await expect(producerPage.getByLabel("Ubicación exacta (opcional)")).toHaveValue("Finca privada E2E");
+      await producerContext.route("https://res.cloudinary.com/**", route =>
+        route.fulfill({ path: "public/mercado-potrerillo.webp", contentType: "image/webp" }));
+      const gallery = await producerContext.newPage();
+      await gallery.goto(`${baseURL}/mi-cuenta/productos/${directSaleRecord.id}/editar`);
+      await gallery.getByText(/Galería · agregar/).click();
+      for (const slot of ["main", "photoTwo", "photoThree"]) {
+        const input = gallery.locator(`input[type=file][id="${slot}"]`);
+        const section = gallery.locator("section").filter({ has: input }).last();
+        await input.setInputFiles("public/mercado-potrerillo.webp");
+        await section.getByRole("button", { name: "Subir foto" }).click();
+        await expect(section.getByRole("status")).toContainText("Subimos la foto");
+      }
+      await gallery.goto(`${baseURL}/catalogo/${directSaleRecord.id}`);
+      await gallery.getByText("Ver foto 2").click();
+      await gallery.getByText("Ver foto 3").click();
+      const photos = gallery.getByRole("img", { name: "Foto de " + directSaleName });
+      await expect(photos).toHaveCount(3);
+      for (const [index, slot] of ["main", "photoTwo", "photoThree"].entries()) {
+        await expect(photos.nth(index)).toHaveAttribute("src", new RegExp("/" + slot + ".webp$"));
+      }
+      await gallery.close();
+      await producerPage.locator('input[name="photo"]').setInputFiles("public/mercado-potrerillo.webp");
+      await producerPage.getByRole("button", { name: "Subir foto" }).click();
+      await expect(producerPage.getByRole("button", { name: "Quitar foto del perfil" })).toBeVisible();
+      for (const width of [320, 390, 768, 1280]) {
+        await producerPage.setViewportSize({ width, height: 720 });
+        assert.ok(await producerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "profile editor overflow at " + width);
+      }
+      await producerPage.getByLabel("Barrio o vereda").fill("Calle 42");
+      await producerPage.getByRole("button", { name: "Guardar perfil" }).click();
+      await expect(producerPage.locator("form").getByRole("alert")).toContainText("Revisa el celular");
+      await expect(producerPage.getByLabel("Barrio o vereda")).toHaveValue("Calle 42");
+      await producerPage.getByLabel("Barrio o vereda").fill("");
+      await producerPage.getByLabel("Acepto publicar mi ubicación exacta").check();
+      await producerPage.getByRole("button", { name: "Guardar perfil" }).click();
+      await expect(producerPage.getByText("Tu perfil está publicado.")).toBeVisible();
+      await producerPage.getByRole("link", { name: "Ver mi perfil público" }).click();
+      await expect(producerPage.getByText(/Finca privada E2E/)).toBeVisible();
+      await expect(producerPage.getByRole("img", { name: "Foto de Distribución de prueba" })).toBeVisible();
+      for (const width of [1280, 768, 390, 320]) {
+        await producerPage.setViewportSize({ width, height: 720 });
+        assert.ok(await producerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "public profile overflow at " + width);
+      }
+      await producerPage.getByRole("link", { name: "Editar mis datos" }).click();
+      await producerPage.getByRole("button", { name: "Quitar foto del perfil" }).click();
+      await expect(producerPage.getByRole("button", { name: "Quitar foto del perfil" })).toHaveCount(0);
+      await producerPage.getByLabel("Acepto publicar mi ubicación exacta").uncheck();
+      await producerPage.getByLabel("Nombre del vendedor o negocio").fill("");
+      await producerPage.getByLabel("Título del perfil").fill("");
+      await producerPage.getByLabel("Descripción").fill("");
+      await producerPage.getByLabel("Acepto publicar mi teléfono y correo").uncheck();
+      await producerPage.getByRole("button", { name: "Guardar perfil" }).click();
+      await expect(producerPage.getByText(/Perfil público sin datos/)).toBeVisible();
+      const minimalProfile = await page.request.get(publicProfileUrl);
+      assert.equal(minimalProfile.status(), 200);
+      const profileHtml = await minimalProfile.text();
+      assert.match(profileHtml, /Productor local/);
+      assert.match(profileHtml, /Medellín, Antioquia/);
+      assert.doesNotMatch(profileHtml, /Distribución de prueba|Finca privada E2E|3001234567|avatar.webp|Cosechas de Antioquia/);
+      assert.ok(!profileHtml.includes(producerEmail));
+      await producerPage.reload();
+      await expect(producerPage.getByLabel("Correo de contacto")).toHaveValue(producerEmail);
       await producerPage.getByRole("checkbox", { name: "Mostrar mi perfil en el catálogo" }).uncheck();
       await producerPage.getByRole("button", { name: "Guardar perfil" }).click();
       await expect(producerPage.getByText("Guardamos tu perfil como privado.")).toBeVisible();

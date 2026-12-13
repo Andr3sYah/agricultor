@@ -24,7 +24,7 @@ export function SellerPublicContact({
   return (
     <section aria-label="Contacto y ubicación del vendedor" className="mt-4 rounded-2xl border border-border bg-background/70 p-4">
       <p className="font-semibold">Contacto del vendedor</p>
-      {showLocation && <p className="mt-1 text-sm text-foreground/75">
+      {showLocation && <p className="mt-1 text-sm wrap-anywhere text-foreground/75">
         {contact.exactLocation
           ? <>Ubicación exacta: {contact.exactLocation}, {contact.municipality}{contact.department ? `, ${contact.department}` : ""}</>
           : <>Ubicación aproximada: {contact.neighborhood ? `${contact.neighborhood}, ` : ""}{contact.municipality}{contact.department ? `, ${contact.department}` : ""}</>}

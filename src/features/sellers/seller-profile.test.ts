@@ -269,14 +269,24 @@ describe("seller profile contact opt-in normalization", () => {
     assert.doesNotMatch(markup, /573001234567/);
   });
 
-  it("renders one required phone field and no seller-entered WhatsApp link", () => {
+  it("allows a minimal public profile and requires contacts during sales setup", () => {
     const markup = renderToStaticMarkup(
       createElement(SellerProfileForm, { profile: null }),
     );
     assert.match(markup, /Teléfono de contacto/);
     assert.match(markup, /name="phone"/);
     assert.match(markup, /type="tel"/);
-    assert.match(markup, /required=""/);
+    assert.doesNotMatch(markup, /name="(?:phone|email|name)"[^>]*required/);
+    assert.match(markup, /<select(?=[^>]*name="department")[^>]*required/);
+    assert.match(markup, /<select(?=[^>]*name="municipality")[^>]*required/);
+    assert.doesNotMatch(markup, /name="showProfileLocation"/);
+    const sales = renderToStaticMarkup(createElement(SellerProfileForm, {
+      profile: null, returnTo: "/mi-cuenta/productos?intent=sell",
+    }));
+    for (const name of ["phone", "email", "publishContacts"]) {
+      const tag = sales.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`))?.[0];
+      assert.match(tag ?? "", /required=""/);
+    }
     assert.equal(markup.match(/type="tel"/g)?.length, 1);
     assert.doesNotMatch(markup, /whatsappMode|whatsappLink|whatsappPublic|type="url"/);
     assert.doesNotMatch(markup, /wa\.me|api\.whatsapp\.com/);

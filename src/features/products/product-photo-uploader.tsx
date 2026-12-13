@@ -92,7 +92,7 @@ export function PhotoSlot({
         </div>
       )}
       {photoUploadEnabled ? (
-        <form action={action} className="mt-3 flex flex-wrap items-end gap-3">
+        <form action={action} className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <input type="hidden" name="slot" value={slot} />
           <input name="productId" type="hidden" value={productId} />
           <div className="min-w-0 flex-1">
@@ -115,6 +115,12 @@ export function PhotoSlot({
           >
             {pending ? "Subiendo..." : "Subir foto"}
           </button>
+          {slot === "avatar" && (state.photoUrl || photoUrl) && (
+            <button className="min-h-11 rounded-lg border border-border px-3 font-semibold text-red-800"
+              disabled={pending} name="removeAvatar" value="yes" formNoValidate type="submit">
+              Quitar foto del perfil
+            </button>
+          )}
         </form>
       ) : (
         <p className="mt-2 text-xs text-slate-600">

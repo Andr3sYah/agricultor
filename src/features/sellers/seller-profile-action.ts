@@ -10,7 +10,9 @@ import {
   getSellerExactLocationVisibility,
   isSellerProfileAvailable,
   normalizeSellerExactLocation,
-  normalizeRequiredSellerContact,
+  normalizeSellerPhone,
+  normalizeSellerEmail,
+  normalizeSellerNeighborhood,
 } from "./seller-profile";
 import { resolveColombianLocation } from "./colombian-location";
 
@@ -26,7 +28,7 @@ export async function saveSellerProfile(_previous: ProfileState, form: FormData)
     return [field, typeof value === "string" ? value.trim() : ""];
   })) as Record<(typeof fields)[number], string>;
   if (
-    values.name.length < 2 || values.name.length > 80 ||
+    values.name.length === 1 || values.name.length > 80 ||
     values.title.length > 80 || values.description.length > 600 ||
     fields.some((field) => values[field].includes("\0"))
   ) {
@@ -39,17 +41,21 @@ export async function saveSellerProfile(_previous: ProfileState, form: FormData)
   if (!location) {
     return { message: "Elige un departamento y un municipio de la lista." };
   }
-  const contact = normalizeRequiredSellerContact({
-    phone: form.get("phone"),
-    email: form.get("email"),
-    neighborhood: form.get("neighborhood"),
-  });
-  if (!contact) {
-    return { message: "Escribe un celular y un correo válidos. Revisa el barrio si lo agregaste." };
+  const phone = normalizeSellerPhone(form.get("phone"));
+  const email = normalizeSellerEmail(form.get("email"));
+  const neighborhood = normalizeSellerNeighborhood(form.get("neighborhood"));
+  const publishContacts = form.get("publishContacts") === "on";
+  const hasValue = (field: string) => Boolean(String(form.get(field) ?? "").trim());
+  if ((hasValue("phone") && !phone) || (hasValue("email") && !email) ||
+      (hasValue("neighborhood") && !neighborhood)) {
+    return { message: "Revisa el celular, el correo y el barrio o vereda." };
   }
-  const { phone, email, neighborhood } = contact;
-  const description =
-    values.description || "Productor local";
+  if (publishContacts && (!phone || !email)) {
+    return { message: "Para recibir consultas agrega un celular y un correo válidos." };
+  }
+  if (!publishContacts && form.get("returnTo") === "/mi-cuenta/productos?intent=sell") {
+    return { message: "Para vender debes aceptar compartir tu teléfono y correo." };
+  }
   const rawExactLocation = form.get("exactLocation");
   const exactLocation = normalizeSellerExactLocation(rawExactLocation);
   const publishExactLocation =
@@ -67,19 +73,18 @@ export async function saveSellerProfile(_previous: ProfileState, form: FormData)
     form,
     exactLocation,
   );
-  const publishContacts = form.get("publishContacts") === "on";
-  const published = form.get("published") === "on" && publishContacts;
+  const published = form.get("published") === "on";
   const visibility = getSellerContactVisibility(form, {
     phone,
     email,
   });
   const data = {
     ...values,
-    description,
+    name: values.name || "Productor local",
     department: location.department,
     municipality: location.municipality,
     published,
-    showProfileLocation: form.get("showProfileLocation") === "on",
+    showProfileLocation: true,
     neighborhood,
     exactLocation,
     exactLocationPublic,
@@ -119,8 +124,8 @@ export async function saveSellerProfile(_previous: ProfileState, form: FormData)
   }
   return {
     ok: true,
-    message: publishContacts
-      ? data.published ? "Tu perfil está publicado." : "Guardamos tu perfil como privado."
-      : "Guardamos el perfil como privado. Para vender, acepta compartir el teléfono y el correo.",
+    message: published
+      ? publishContacts ? "Tu perfil está publicado." : "Perfil público sin datos de contacto. Tus ofertas están ocultas."
+      : "Guardamos tu perfil como privado.",
   };
 }

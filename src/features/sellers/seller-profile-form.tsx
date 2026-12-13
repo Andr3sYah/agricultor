@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { SellerProfile } from "@/generated/prisma/client";
 import {
   COLOMBIA_DEPARTMENTS,
@@ -9,7 +9,7 @@ import {
 } from "./colombian-location";
 import { saveSellerProfile } from "./seller-profile-action";
 
-const fieldClass = "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2";
+const fieldClass = "mt-1 block min-h-11 min-w-0 w-full bg-white rounded-lg border border-slate-300 px-3 py-2";
 
 function ColombiaLocationFields({
   profile,
@@ -26,8 +26,8 @@ function ColombiaLocationFields({
     COLOMBIA_DEPARTMENTS.find((option) => option.name === department)?.municipalities ?? [];
 
   return (
-    <fieldset className="space-y-3">
-      <legend className="font-medium">Ubicación</legend>
+    <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <legend className="mb-2 font-semibold">Ubicación aproximada (obligatoria)</legend>
       <div>
         <label className="block font-medium" htmlFor="department">Departamento</label>
         <select
@@ -82,148 +82,87 @@ function ColombiaLocationFields({
 
 export function SellerProfileForm({
   profile,
-  displayName = null,
   returnTo = "",
 }: {
   profile: SellerProfile | null;
-  displayName?: string | null;
   returnTo?: string;
 }) {
   const [state, action, pending] = useActionState(saveSellerProfile, { message: "" });
 
+  const [share, setShare] = useState(Boolean(profile?.publicContactConsentAt && profile.phonePublic && profile.emailPublic));
+  const panel = "min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6";
+
   return (
-    <form action={action} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form
+      action={action}
+      className="min-w-0 space-y-5"
+      onSubmit={event => {
+        // Conservar los campos y permisos elegidos cuando el servidor rechaza un dato.
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
       {returnTo && <input name="returnTo" type="hidden" value={returnTo} />}
-      <p className="text-sm text-slate-700">
-        {returnTo
-          ? "Para continuar, completa teléfono, correo y ubicación y acepta compartir tus datos de contacto."
-          : "Completa estos datos una sola vez. La ubicación se usará en tus ofertas."}
-      </p>
-      <label className="block font-medium" htmlFor="seller-name">
-        Nombre del vendedor o negocio
-        <input
-          className={fieldClass}
-          defaultValue={profile?.name ?? displayName ?? ""}
-          id="seller-name"
-          maxLength={80}
-          minLength={2}
-          name="name"
-          required
-        />
-      </label>
-      <ColombiaLocationFields profile={profile} />
-      <label className="block font-medium" htmlFor="phone">
-        Teléfono de contacto
-        <input
-          className={fieldClass}
-          autoComplete="tel-national"
-          defaultValue={profile?.phonePublic ? profile.phone?.slice(2) : ""}
-          id="phone"
-          inputMode="tel"
-          maxLength={24}
-          name="phone"
-          placeholder="Celular colombiano de 10 dígitos"
-          required
-          type="tel"
-        />
-      </label>
-      <label className="block font-medium" htmlFor="email">
-        Correo de contacto
-        <input
-          className={fieldClass}
-          defaultValue={profile?.emailPublic ? profile.email ?? "" : ""}
-          id="email"
-          maxLength={254}
-          name="email"
-          required
-          type="email"
-        />
-      </label>
-      <label className="block font-medium" htmlFor="neighborhood">
-        Barrio o vereda <span className="font-normal text-slate-600">(opcional)</span>
-        <input
-          className={fieldClass}
-          defaultValue={profile?.neighborhood ?? ""}
-          id="neighborhood"
-          maxLength={100}
-          name="neighborhood"
-          placeholder="Por ejemplo, El Porvenir"
-        />
-        <span className="mt-1 block text-sm font-normal text-slate-600">
-          No incluyas calles, números ni puntos de referencia.
-        </span>
-      </label>
-      <label className="flex min-h-11 items-start gap-3">
-        <input
-          className="mt-1 size-5"
-          defaultChecked={Boolean(profile?.publicContactConsentAt && profile.phonePublic && profile.emailPublic)}
-          name="publishContacts"
-          type="checkbox"
-        />
-        Acepto publicar mi teléfono y correo para recibir consultas de compradores.
-      </label>
-      <label className="flex min-h-11 items-center gap-3 font-medium">
-        <input className="size-5" defaultChecked={profile?.published} name="published" type="checkbox" />
-        Mostrar mi perfil en el catálogo
-      </label>
-      <label className="flex min-h-11 items-center gap-3">
-        <input className="size-5" type="checkbox" defaultChecked={profile?.showProfileLocation ?? false} name="showProfileLocation" />
-        Mostrar ubicación en mi perfil. Las ofertas siempre indican el municipio.
-      </label>
-      <label className="block font-medium">Título del perfil (opcional)
-        <input className={fieldClass} name="title" maxLength={80} defaultValue={profile?.title ?? ""} placeholder="Productores de papa del altiplano" />
-      </label>
-      <details className="rounded-lg border border-slate-200 p-3">
-        <summary className="min-h-11 cursor-pointer font-semibold">
-          Más opciones del perfil
-        </summary>
-        <div className="mt-3 space-y-4">
-          <label className="block font-medium" htmlFor="description">
-            Descripción <span className="font-normal text-slate-600">(opcional)</span>
-            <textarea
-              className={fieldClass}
-              defaultValue={profile?.description ?? ""}
-              id="description"
-              maxLength={600}
-              name="description"
-              placeholder="Cuenta qué productos distribuyes o qué zonas atiendes."
-              rows={4}
-            />
+      <section className={panel}>
+        <h2 className="text-2xl font-bold">Así te conocerán</h2>
+        <label className="block font-medium">Nombre del vendedor o negocio (opcional)
+          <input className={fieldClass} name="name" minLength={2} maxLength={80}
+            defaultValue={profile?.name === "Productor local" ? "" : profile?.name ?? ""}
+            placeholder="Ej. Finca La Esperanza" />
+        </label>
+        <p className="text-sm">Si lo dejas vacío, aparecerás como «Productor local». Tu nombre de cuenta se mantiene privado.</p>
+        <label className="block font-medium">Título del perfil (opcional)
+          <input className={fieldClass} name="title" maxLength={80} defaultValue={profile?.title ?? ""} placeholder="Productores de papa del altiplano" />
+        </label>
+        <label className="block font-medium">Descripción (opcional)
+          <textarea className={fieldClass} defaultValue={profile?.description ?? ""} name="description"
+            maxLength={600} rows={4} placeholder="Cuéntales qué cultivas, cómo cosechas o dónde entregas." />
+        </label>
+      </section>
+      <section className={panel}>
+        <h2 className="text-2xl font-bold">Dónde cultivas</h2>
+        <p>El municipio y el departamento siempre aparecen en tu perfil público y tus ofertas.</p>
+        <ColombiaLocationFields profile={profile} />
+        <label className="block font-medium">Barrio o vereda (opcional y público)
+          <input className={fieldClass} defaultValue={profile?.neighborhood ?? ""} maxLength={100} name="neighborhood" placeholder="Ej. El Porvenir" />
+        </label>
+        <label className="block font-medium">Ubicación exacta (opcional)
+          <input className={fieldClass} autoComplete="off" defaultValue={profile?.exactLocation ?? ""} maxLength={240} name="exactLocation" />
+        </label>
+        <label className="flex min-h-11 items-start gap-3">
+          <input className="mt-1 size-5 shrink-0" defaultChecked={Boolean(profile?.exactLocationPublic && profile.exactLocationConsentAt)} name="publishExactLocation" type="checkbox" />
+          Acepto publicar mi ubicación exacta en el perfil y las ofertas.
+        </label>
+      </section>
+      <section className={panel}>
+        <h2 className="text-2xl font-bold">Contacto y visibilidad</h2>
+        <label className="flex min-h-11 items-center gap-3 font-semibold">
+          <input className="size-5 shrink-0" defaultChecked={profile?.published} name="published" type="checkbox" />
+          Mostrar mi perfil en el catálogo
+        </label>
+        <p className="text-sm">Puedes compartir tu perfil sin datos de contacto. Para vender necesitas publicar tu teléfono y correo. Si retiras este permiso, se ocultarán tus ofertas.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="min-w-0 font-medium">Teléfono de contacto
+            <input className={fieldClass} autoComplete="tel-national" defaultValue={profile?.phone?.replace(/^57(?=3[0-9]{9}$)/, "") ?? ""}
+              inputMode="tel" maxLength={24} name="phone" placeholder="Celular de 10 dígitos" required={share || Boolean(returnTo)} type="tel" />
           </label>
-          <label className="block font-medium" htmlFor="exactLocation">
-            Ubicación exacta <span className="font-normal text-slate-600">(opcional)</span>
-            <input
-              className={fieldClass}
-              autoComplete="off"
-              defaultValue={profile?.exactLocation ?? ""}
-              id="exactLocation"
-              maxLength={240}
-              name="exactLocation"
-              placeholder="Déjala vacía si no quieres compartirla"
-            />
-          </label>
-          <label className="flex min-h-11 items-start gap-3">
-            <input
-              className="mt-1 size-5"
-              defaultChecked={profile?.exactLocationPublic ?? false}
-              name="publishExactLocation"
-              type="checkbox"
-            />
-            Acepto publicar mi ubicación exacta. Será visible para cualquier persona.
+          <label className="min-w-0 font-medium">Correo de contacto
+            <input className={fieldClass} defaultValue={profile?.email ?? ""} maxLength={254} name="email" required={share || Boolean(returnTo)} type="email" />
           </label>
         </div>
-      </details>
-      <p className="text-sm text-slate-600">
-        Puedes retirar el permiso de publicar tus datos cuando quieras. Al hacerlo, se ocultarán tus ofertas.
-      </p>
-      <button
-        className="min-h-11 rounded-lg bg-emerald-800 px-4 font-semibold text-white disabled:opacity-60"
-        disabled={pending}
-        type="submit"
-      >
-        {pending ? "Guardando..." : returnTo ? "Guardar y continuar" : "Guardar perfil"}
-      </button>
-      {state.message && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
+        <label className="flex min-h-11 items-start gap-3">
+          <input className="mt-1 size-5 shrink-0" checked={share} onChange={event => setShare(event.target.checked)}
+            name="publishContacts" required={Boolean(returnTo)} type="checkbox" />
+          Acepto publicar mi teléfono y correo para recibir consultas de compradores.
+        </label>
+      </section>
+      <div className="sticky bottom-0 rounded-2xl border border-border bg-surface p-3 shadow-md">
+        {state.message && <p className="mb-2 text-sm font-medium" role={state.ok ? "status" : "alert"}>{state.message}</p>}
+        <button className="min-h-12 w-full rounded-xl bg-primary px-4 font-bold text-white disabled:opacity-60" disabled={pending} type="submit">
+          {pending ? "Guardando..." : returnTo ? "Guardar y continuar" : "Guardar perfil"}
+        </button>
+      </div>
     </form>
   );
 }
