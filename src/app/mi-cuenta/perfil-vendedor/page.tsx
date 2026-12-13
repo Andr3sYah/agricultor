@@ -2,7 +2,7 @@ import { PhotoSlot } from "@/features/products/product-photo-uploader";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SellerProfileForm } from "@/features/sellers/seller-profile-form";
-import { getSellerProfileHref, isSellerProfileAvailable } from "@/features/sellers/seller-profile";
+import { getSellerProfileHref, isSellerProfileAvailable, isSellerProfileCompleteForSales } from "@/features/sellers/seller-profile";
 import { getCurrentIdentity } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
 
@@ -23,6 +23,8 @@ export default async function SellerProfileSettings({
   const profile = available
     ? await prisma.sellerProfile.findUnique({ where: { ownerId: identity.userId } })
     : null;
+
+  if (returnTo && isSellerProfileCompleteForSales(profile)) redirect(returnTo);
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8">
