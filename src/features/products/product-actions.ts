@@ -471,6 +471,17 @@ export async function uploadProductPhoto(
     };
   }
 
+  if (slot === "avatar" && formData.get("removeAvatar") === "yes") {
+    const removed = await prisma.sellerProfile.updateMany({
+      where: { id: product.id, ownerId: identity.userId, published: true },
+      data: { avatar: null },
+    });
+    if (!removed.count) return { message: "El perfil ya no está publicado." };
+    revalidatePath("/mi-cuenta/perfil-vendedor");
+    revalidatePath(`/vendedores/${product.id}`);
+    return { ok: true, message: "Quitamos la foto de tu perfil." };
+  }
+
   const submittedPhotos = formData.getAll("photo");
   if (submittedPhotos.length !== 1) {
     return {

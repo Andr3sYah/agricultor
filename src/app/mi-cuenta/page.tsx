@@ -46,6 +46,15 @@ export default async function AccountPage({
           <SignOutButton />
         </header>
 
+        {sellerProfileAvailable && (
+          <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface-accent p-4">
+            <div>
+              <h2 className="text-xl font-bold">Mi perfil de vendedor</h2>
+              <p className="text-sm">Foto, tienda, ubicación y datos de contacto</p>
+            </div>
+            <Link className={primary} href="/mi-cuenta/perfil-vendedor">Editar mis datos</Link>
+          </section>
+        )}
         <nav aria-label="Compras y pedidos" className={`${card} grid grid-cols-2 gap-3 sm:grid-cols-4`}>
           <Link className={primary} href="/catalogo">Comprar</Link>
           <Link className={secondary} href="/mi-cuenta/pedidos">Mis pedidos</Link>
@@ -76,9 +85,6 @@ export default async function AccountPage({
                     ? `Responder ${dashboard.orders.PENDING} pedidos`
                     : "Ver pedidos recibidos"}
               </Link>
-              {sellerProfileAvailable && (
-                <Link className={secondary} href="/mi-cuenta/perfil-vendedor">Editar perfil de vendedor</Link>
-              )}
               <Link className={secondary} href="/mi-cuenta/analitica">Analítica manual</Link>
               <Link className={secondary} href="/mi-cuenta/agenda#farm-activities-title">Abrir mi agenda</Link>
               <Link className={secondary} href="/mi-cuenta/conversor">Abrir conversor</Link>

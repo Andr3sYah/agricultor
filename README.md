@@ -175,9 +175,17 @@ sin sobrescribir los municipios existentes. La ubicación se elige de un catálo
 local de departamentos y municipios; los municipios heredados se conservan y se
 precargan cuando se pueden asociar sin ambigüedad. La venta pide completar
 ubicación y contacto antes de mostrar el formulario de oferta. El borrador del
-producto se conserva en la sesión al volver de la configuración. Los datos de
-contacto que anteriormente se mantuvieron privados no se prellenan ni se
-publican automáticamente.
+producto se conserva en la sesión al volver de la configuración. El titular puede editar los datos guardados desde
+**Mi cuenta → Editar mis datos**, desde **Mis productos** o desde su perfil
+público. La ficha muestra siempre municipio y departamento. El nombre
+comercial, el título y la descripción se pueden dejar vacíos. El nombre de
+cuenta no se copia al nombre público. La ubicación exacta requiere permiso
+explícito. Al retirar la foto se desvincula del perfil, sin borrar el recurso
+de Cloudinary.
+
+El perfil se puede publicar sin contactos. El teléfono y correo guardados
+se muestran en el editor del titular y solo se publican con consentimiento.
+Retirar ese permiso oculta las ofertas. Volver a darlo no las republica.
 
 La opción de compartir el teléfono de contacto con el comprador de un pedido
 aceptado requiere aplicar en Neon la migración
