@@ -16,7 +16,7 @@ export function SellerPublicContact({
   if (!contact) return null;
 
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  const base = process.env.APP_URL || (host ? `https://${host}` : "http://localhost:3000");
+  const base = process.env.APP_URL?.trim() || (host ? `https://${host}` : "https://agricultor-blond.vercel.app");
   const text = product
     ? `Encontré tu producto en ${new URL("/catalogo/" + encodeURIComponent(product.id), base)}. Me interesa ${product.name}. ¿Sigue disponible?`
     : `Encontré tu perfil en ${base}. ¿Qué productos tienes disponibles?`;

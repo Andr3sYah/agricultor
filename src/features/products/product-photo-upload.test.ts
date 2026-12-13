@@ -60,6 +60,13 @@ describe("Cloudinary product photo upload", () => {
     );
   });
 
+  it("accepts the existing COUDINARY_API_KEY alias and prefers the standard name", () => {
+    const env = { CLOUDINARY_CLOUD_NAME: credentials.cloudName, COUDINARY_API_KEY: credentials.apiKey, CLOUDINARY_API_SECRET: credentials.apiSecret };
+    assert.deepEqual(getCloudinaryCredentials(env), { ok: true, credentials });
+    assert.deepEqual(getCloudinaryCredentials({ ...env, CLOUDINARY_API_KEY: "987" }),
+      { ok: true, credentials: { ...credentials, apiKey: "987" } });
+  });
+
   it("reports missing configuration names without returning credential values", () => {
     assert.deepEqual(getCloudinaryCredentials({}), {
       ok: false,

@@ -85,6 +85,8 @@ Cloudinary reemplaza el archivo del mismo espacio y el catálogo solo pide
 la portada. La carga se firma en el servidor. Para
 habilitarla, configura `CLOUDINARY_URL` o las tres variables servidoras
 `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`.
+También se admite `COUDINARY_API_KEY` si falta `CLOUDINARY_API_KEY`. La variable
+`CLOUDINARY_URL` tiene prioridad sobre las claves separadas.
 Nunca uses prefijos `NEXT_PUBLIC_` para estas credenciales. Si faltan, se
 informan los nombres necesarios y se puede seguir publicando sin foto.
 `.env.example` enumera las variables sin valores; no revela qué variables están

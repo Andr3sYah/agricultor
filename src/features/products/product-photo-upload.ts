@@ -62,7 +62,7 @@ export function getCloudinaryCredentials(
   }
 
   const cloudName = environment.CLOUDINARY_CLOUD_NAME?.trim();
-  const apiKey = environment.CLOUDINARY_API_KEY?.trim();
+  const apiKey = environment.CLOUDINARY_API_KEY?.trim() || environment.COUDINARY_API_KEY?.trim();
   const apiSecret = environment.CLOUDINARY_API_SECRET?.trim();
   const missingVariables: string[] = [];
 
