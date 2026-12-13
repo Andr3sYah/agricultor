@@ -681,7 +681,7 @@ async function main(): Promise<void> {
       await expect(anonymousPage.getByLabel("Municipio")).toHaveValue("");
       await expect(anonymousPage.getByLabel("Ordenar por")).toHaveValue("");
       await expect(resetFilters).toHaveCount(0);
-      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos", "/mi-cuenta/negocio", "/mi-cuenta/negocio/ventas"]) {
+      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos", "/mi-cuenta/negocio", "/mi-cuenta/negocio/ventas", "/mi-cuenta/negocio/clientes"]) {
         await anonymousPage.goto(`${baseURL}${path}`);
         await expect(
           anonymousPage,
@@ -1093,6 +1093,38 @@ async function main(): Promise<void> {
       await expect(business.getByText(/Venta anulada/)).toBeVisible();
       assert.equal(await readStock(), "6");
       assert.equal(await database.order.count({ where: { producerId: producer.id } }), ordersBefore);
+      const creditItem = await database.product.create({ data: {
+        ownerId: producer.id, name: "Fríjol para fiado", unit: "KG", category: "OTHER",
+        priceCOP: 300000, municipality: "Local", availableQuantity: "1",
+      } });
+      await business.getByRole("link", { name: "Clientes y fiados" }).click();
+      await business.getByLabel("Nombre del cliente").fill("Ana Crédito");
+      await business.getByLabel("Celular colombiano").fill("3000000000");
+      await business.getByRole("button", { name: "Guardar cliente" }).click();
+      await expect(business.getByText("Ana Crédito")).toBeVisible();
+      await business.getByRole("link", { name: "Volver a Mi negocio" }).click();
+      await chooseProduct.selectOption(creditItem.id);
+      await business.getByRole("button", { name: "Preparar cotización" }).click();
+      await business.getByRole("button", { name: "Convertir en venta" }).click();
+      await business.getByLabel("Vender fiado").check();
+      await business.getByRole("button", { name: "Buscar en el directorio" }).click();
+      await business.getByLabel("Cliente del fiado").selectOption({ label: "Ana Crédito 3000000000" });
+      await business.getByLabel(/Confirmo el cliente/).check();
+      assert.ok(await business.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile credit overflow");
+      await business.getByRole("button", { name: "Confirmar venta" }).click();
+      await expect(business.getByText(/Venta registrada/)).toBeVisible();
+      await business.getByRole("link", { name: "Clientes y fiados" }).click();
+      await expect(business.getByText("Por cobrar $300.000 COP")).toBeVisible();
+      await business.getByRole("button", { name: "Archivar" }).click();
+      await expect(business.getByText(/Ana Crédito · Archivado/)).toBeVisible();
+      await business.getByRole("link", { name: "Ver ventas y abonos" }).click();
+      await business.getByRole("button", { name: "Registrar abono" }).click();
+      await business.getByLabel("Valor del abono").fill("100000");
+      await business.getByRole("button", { name: "Confirmar dinero recibido" }).click();
+      await expect(business.getByText("Saldo pendiente $200.000 COP")).toBeVisible();
+      const reminder = await business.getByRole("link", { name: "Preparar recordatorio por WhatsApp" }).getAttribute("href");
+      assert.ok(reminder && new URL(reminder).searchParams.get("text")?.includes("$200.000"));
+      await expect(business.getByRole("button", { name: "Anular venta" })).toHaveCount(0);
       await business.close();
       await publicCatalog.goto(harvestCatalogUrl);
       await publicCatalog.getByLabel("Nombre del producto").fill(`pApA E2E ${suffix}`);

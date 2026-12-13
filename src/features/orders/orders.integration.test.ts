@@ -1,4 +1,4 @@
-import { recordSale, voidSale, SaleError } from "../business/sale-service";
+import { applyPayment, recordSale, voidSale, SaleError } from "../business/sale-service";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
@@ -159,6 +159,33 @@ describe(
       const read = () => database.product.findUniqueOrThrow({ where: { id: item.id } });
       return { input, read, item };
     }
+
+    it("protects credit across sellers, retries, archived customers and concurrent payments", async () => {
+      const { input } = await saleFixture();
+      const owner = producer.userId;
+      const client = await database.businessCustomer.create({ data: { ownerId: owner, name: "Ana" } });
+      const other = await database.businessCustomer.create({ data: { ownerId: buyerOne.userId, name: "Otro" } });
+      input.received = "0";
+      input.lines[0].price = "300000";
+      await assert.rejects(recordSale(database, owner, input), SaleError);
+      await assert.rejects(recordSale(database, owner, { ...input, customerId: other.id }), SaleError);
+      const saleId = await recordSale(database, owner, { ...input, customerId: client.id });
+      await database.businessCustomer.update({ where: { id: client.id }, data: { archived: true } });
+      const payment = { saleId, amount: "100000", method: "Efectivo", reference: randomUUID() };
+      await assert.rejects(applyPayment(database, buyerOne.userId, payment), SaleError);
+      const pay = () => applyPayment(database, owner, payment);
+      const [first, replay] = await Promise.all([pay(), pay()]);
+      assert.equal(first, replay);
+      const read = () => database.externalSale.findUniqueOrThrow({ where: { id: saleId } });
+      const sale = await read();
+      assert.equal(sale.total - sale.received, BigInt(200000));
+      await assert.rejects(applyPayment(database, owner, { ...payment, amount: "1" }), SaleError);
+      const settle = () => applyPayment(database, owner, { ...payment, amount: "200000", reference: randomUUID() });
+      const attempts = await Promise.allSettled([settle(), settle()]);
+      assert.equal(attempts.filter(r => r.status === "fulfilled").length, 1);
+      assert.equal((await read()).received, sale.total);
+      await assert.rejects(voidSale(database, owner, saleId), SaleError);
+    });
 
     it("replays one external sale, rejects altered retries and restores stock once", async () => {
       const { input, read, item } = await saleFixture();

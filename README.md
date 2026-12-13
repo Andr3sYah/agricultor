@@ -11,6 +11,10 @@ Para una venta externa de contado, prepara una cotización y elige **Convertir e
 
 Antes de desplegar ventas externas, aplica `20261213180000_external_sales` mediante el flujo de migración descrito abajo. Crea dos tablas nuevas y conserva los productos y pedidos existentes.
 
+En **Mi negocio → Clientes y fiados**, registra un cliente privado con celular colombiano opcional. Para vender a crédito, marca **Vender fiado** al convertir una cotización, busca al cliente y confirma el pago inicial, que puede ser cero. Desde **Ver ventas y abonos** puedes registrar pagos, revisar el saldo o preparar un recordatorio en WhatsApp si hay celular. Revisa el destinatario y el saldo antes de enviarlo. Los abonos se fechan al registrarlos. Una venta con abonos queda bloqueada para anulación. Archivar un cliente conserva sus ventas y permite cobrar saldos pendientes.
+
+Para habilitar clientes, aplica también `20261213190000_customer_credit` después de la migración de ventas. Con las variables de la base de destino configuradas y un respaldo verificado, ejecuta `npx prisma migrate deploy` y verifica con `npx prisma migrate status`. Las ventas anteriores mantienen sus datos y no se vinculan automáticamente por nombre.
+
 Consulta el [plan de entregas y pruebas](docs/mi-negocio.md).
 
 ## Requisitos

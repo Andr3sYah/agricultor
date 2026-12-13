@@ -19,8 +19,8 @@ El productor debe poder cotizar en la finca, registrar una venta en la plaza y s
 
 ## 3. Clientes, fiados y abonos
 
-- [ ] Directorio privado por productor con búsqueda y archivo de clientes. Pedir un cliente para ventas a crédito. Mantener la relación con las ventas al archivar.
-- [ ] Calcular el saldo como total menos pagos confirmados. Registrar abonos con fecha y referencia única, validar en transacción y evitar sobrepagos. Preparar recordatorio de WhatsApp solo por acción manual del titular.
+- [x] Directorio privado por productor con búsqueda y archivo de clientes. Pedir un cliente para ventas a crédito. Mantener la relación con las ventas al archivar.
+- [x] Calcular el saldo como total menos pagos confirmados. Registrar abonos con fecha y referencia única, validar en transacción y evitar sobrepagos. Preparar recordatorio de WhatsApp solo por acción manual del titular.
 - Probar saldo inicial de $300.000, abono de $100.000 y saldo de $200.000. Repetir el abono con la misma referencia no cambia el saldo. Probar acceso cruzado entre dos vendedores y ausencia de información privada en páginas públicas.
 
 ## 4. Caja, resumen de ventas y reportes

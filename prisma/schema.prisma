@@ -42,6 +42,7 @@ enum OrderNotificationStatus {
 }
 
 model User {
+  businessCustomers BusinessCustomer[]
   externalSales ExternalSale[]
   id            String     @id
   name          String
@@ -376,6 +377,10 @@ model RateLimit {
 }
 
 model ExternalSale {
+  customerId String?
+  account BusinessCustomer? @relation(fields: [customerId], references: [id], onDelete: NoAction)
+  payments SalePayment[]
+  @@index([customerId])
   id String @id @default(cuid())
   ownerId String
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -407,4 +412,28 @@ model ExternalSaleLine {
   priceCOP Int
 
   @@id([saleId, productId])
+}
+
+model BusinessCustomer {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name String
+  phone String?
+  archived Boolean @default(false)
+  sales ExternalSale[]
+
+  @@index([ownerId, archived, name])
+}
+
+model SalePayment {
+  id String @id @default(cuid())
+  saleId String
+  sale ExternalSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  reference String
+  amount BigInt
+  method String
+  createdAt DateTime @default(now())
+
+  @@unique([saleId, reference])
 }
