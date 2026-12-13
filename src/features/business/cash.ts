@@ -1,6 +1,5 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { getDispatchDateFilter } from "../orders/dispatch-report";
-import { calculateUnitPriceTotal } from "../unit-converter/agricultural-units";
 import { today } from "./sale";
 import { unitName } from "./quote";
 
@@ -13,76 +12,84 @@ export function period(from: string, to: string) {
 type Period = NonNullable<ReturnType<typeof period>>;
 const zero = BigInt(0);
 const dateOnly = (date: Date) => date.toISOString().slice(0,10);
-const localDay = (date: Date) => dateOnly(new Date(date.getTime() - 5 * 3600000));
+type Daily = { date: string; kind: string; sold: string; collected: string; due: string };
+type ProductTotal = { name: string; unit: string; quantity: Prisma.Decimal };
 
-export async function cashReport(db: PrismaClient, ownerId: string, { from, to, dates, range }: Period) {
-  const accepted = { producerId: ownerId, status: "ACCEPTED" as const };
-  const active = { ownerId, voidedAt: null };
-  const [orders, receipts, sales, payments, entries] = await db.$transaction([
-    db.order.findMany({ where: { ...accepted, decidedAt: range }, select: {
-      decidedAt: true, requestedQuantity: true, unit: true, productName: true, priceCOP: true,
-      deliveryDetails: { select: { costCOP: true } }, paymentReceipt: { select: { amountCOP: true } },
-    } }),
-    db.orderPaymentReceipt.findMany({ where: { confirmedAt: range, order: accepted }, select: { amountCOP: true, confirmedAt: true } }),
-    db.externalSale.findMany({ where: { ...active, soldOn: dates }, select: {
-      soldOn: true, total: true, received: true, payments: { select: { amount: true } },
-      lines: { select: { name: true, unit: true, quantity: true } },
-    } }),
-    db.salePayment.findMany({ where: { createdAt: range, sale: active }, select: { amount: true, createdAt: true } }),
-    db.cashEntry.findMany({ where: { ownerId, day: dates }, orderBy: [{ day: "desc" }, { createdAt: "desc" }],
+export async function cashReport(db: PrismaClient, ownerId: string, { from, to, dates, range }: Period, page?: number) {
+  // PostgreSQL stores Prisma timestamps in UTC. Keep the indexed predicates in UTC
+  // and convert only the grouping keys to Colombian calendar days.
+  const orders = Prisma.sql`o."producerId" = ${ownerId} AND o.status = 'ACCEPTED'`;
+  const sold = Prisma.sql`s."ownerId" = ${ownerId} AND s."voidedAt" IS NULL`;
+  const orderPeriod = Prisma.sql`${orders} AND o."decidedAt" >= ${range.gte} AND o."decidedAt" < ${range.lt}`;
+  const salePeriod = Prisma.sql`${sold} AND s."soldOn" BETWEEN ${from}::date AND ${to}::date`;
+  // ROUND on positive numeric values matches the per-order whole-peso rule.
+  const amount = Prisma.sql`(ROUND(o."requestedQuantity" * o."priceCOP") + COALESCE(d."costCOP", 0))`;
+  const [totals, products, entries] = await db.$transaction([
+    db.$queryRaw<Daily[]>`
+      WITH movements(day,kind,sold,collected,due) AS (
+        SELECT (o."decidedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/Bogota')::date,
+          'order', ${amount}, 0, GREATEST(0, ${amount} - COALESCE(r."amountCOP",0))
+        FROM "Order" o LEFT JOIN "OrderDeliveryDetails" d ON d."orderId" = o.id
+          LEFT JOIN "OrderPaymentReceipt" r ON r."orderId" = o.id
+        WHERE ${orderPeriod}
+        UNION ALL
+        SELECT (r."confirmedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/Bogota')::date,
+          'receipt', 0, r."amountCOP", 0
+        FROM "OrderPaymentReceipt" r JOIN "Order" o ON o.id = r."orderId"
+        WHERE ${orders} AND r."confirmedAt" >= ${range.gte} AND r."confirmedAt" < ${range.lt}
+        UNION ALL
+        SELECT s."soldOn", 'sale', s.total,
+          s.received - COALESCE((SELECT SUM(p.amount) FROM "SalePayment" p WHERE p."saleId" = s.id),0),
+          s.total - s.received
+        FROM "ExternalSale" s WHERE ${salePeriod}
+        UNION ALL
+        SELECT (p."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/Bogota')::date,
+          'payment', 0, p.amount, 0
+        FROM "SalePayment" p JOIN "ExternalSale" s ON s.id = p."saleId"
+        WHERE ${sold} AND p."createdAt" >= ${range.gte} AND p."createdAt" < ${range.lt}
+        UNION ALL
+        SELECT day, CASE WHEN income THEN 'other' ELSE 'expense' END, 0, amount, 0
+        FROM "CashEntry" WHERE "ownerId" = ${ownerId} AND "voidedAt" IS NULL
+          AND day BETWEEN ${from}::date AND ${to}::date
+      )
+      SELECT to_char(day,'YYYY-MM-DD') AS date, kind, SUM(sold)::text AS sold,
+        SUM(collected)::text AS collected, SUM(due)::text AS due
+      FROM movements GROUP BY day, kind
+    `,
+    db.$queryRaw<ProductTotal[]>`
+      SELECT name, unit, SUM(quantity) AS quantity FROM (
+        SELECT o."productName" AS name, o.unit, o."requestedQuantity" AS quantity
+        FROM "Order" o WHERE ${orderPeriod}
+        UNION ALL
+        SELECT l.name, l.unit, l.quantity FROM "ExternalSaleLine" l
+        JOIN "ExternalSale" s ON s.id = l."saleId" WHERE ${salePeriod}
+      ) AS items GROUP BY name, unit ORDER BY name, unit
+    `,
+    db.cashEntry.findMany({ where: { ownerId, day: dates }, orderBy: [{ day: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+      ...(page ? { skip: (page - 1) * 20, take: 21 } : {}),
       select: { id: true, category: true, crop: true, day: true, income: true, amount: true, voidedAt: true } }),
   ], { isolationLevel: "RepeatableRead" });
-  const products = new Map<string, { name: string; unit: string; quantity: Prisma.Decimal }>();
-  function add(name: string, unit: string, quantity: Prisma.Decimal) {
-    const key = JSON.stringify([name, unit]);
-    const previous = products.get(key);
-    products.set(key, { name, unit, quantity: previous ? previous.quantity.plus(quantity) : quantity });
-  }
   const daily = new Map<string, { sales: bigint; cash: bigint; expenses: bigint }>();
-  function day(key: string) {
-    const row = daily.get(key) ?? { sales: zero, cash: zero, expenses: zero };
-    daily.set(key, row);
-    return row;
-  }
   let outstanding = zero, orderSales = zero, externalSales = zero, initial = zero;
   let orderCash = zero, installments = zero, other = zero, expenses = zero;
-  for (const order of orders) {
-    const base = calculateUnitPriceTotal(order.requestedQuantity.toString(), String(order.priceCOP));
-    const total = BigInt(base.value!) + BigInt(order.deliveryDetails?.costCOP ?? 0);
-    orderSales += total;
-    day(localDay(order.decidedAt!)).sales += total;
-    const due = total - (order.paymentReceipt?.amountCOP ?? zero);
-    if (due > zero) outstanding += due;
-    add(order.productName, order.unit, order.requestedQuantity);
-  }
-  for (const receipt of receipts) {
-    orderCash += receipt.amountCOP;
-    day(localDay(receipt.confirmedAt)).cash += receipt.amountCOP;
-  }
-  for (const sale of sales) {
-    const upfront = sale.received - sale.payments.reduce((sum, payment) => sum + payment.amount, zero);
-    initial += upfront;
-    externalSales += sale.total;
-    outstanding += sale.total - sale.received;
-    const row = day(dateOnly(sale.soldOn));
-    row.cash += upfront;
-    row.sales += sale.total;
-    for (const line of sale.lines) add(line.name, line.unit, line.quantity);
-  }
-  for (const payment of payments) {
-    installments += payment.amount;
-    day(localDay(payment.createdAt)).cash += payment.amount;
-  }
-  for (const entry of entries) {
-    if (entry.voidedAt) continue;
-    const row = day(dateOnly(entry.day));
-    if (entry.income) {
-      row.cash += entry.amount;
-      other += entry.amount;
+  for (const t of totals) {
+    const row = daily.get(t.date) ?? { sales: zero, cash: zero, expenses: zero };
+    const collected = BigInt(t.collected);
+    const soldAmount = BigInt(t.sold);
+    outstanding += BigInt(t.due);
+    row.sales += soldAmount;
+    if (t.kind === "expense") {
+      row.expenses += collected;
+      expenses += collected;
     } else {
-      row.expenses += entry.amount;
-      expenses += entry.amount;
+      row.cash += collected;
+      if (t.kind === "order") orderSales += soldAmount;
+      if (t.kind === "sale") { externalSales += soldAmount; initial += collected; }
+      if (t.kind === "receipt") orderCash += collected;
+      if (t.kind === "payment") installments += collected;
+      if (t.kind === "other") other += collected;
     }
+    daily.set(t.date, row);
   }
   const income = orderCash + initial + installments + other;
   const summary = {
@@ -91,7 +98,7 @@ export async function cashReport(db: PrismaClient, ownerId: string, { from, to, 
     "Pedidos aceptados": orderSales, "Ventas externas": externalSales, "Pedidos cobrados": orderCash,
     "Contado y pagos iniciales": initial, "Abonos recibidos": installments, "Otros ingresos": other,
   };
-  return { from, to, summary, entries, products: [...products.values()],
+  return { from, to, summary, entries, products,
     days: [...daily].sort(([a],[b]) => b.localeCompare(a)) };
 }
 

@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { marketMedian, formatSipsaPrice } from "@/features/sipsa/sipsa-prices";
 import Link from "next/link";
 import {
@@ -21,6 +22,9 @@ function parseDateFilter(value: string): Date | null {
     ? date
     : null;
 }
+
+// Only public filter labels are shared. Prices and freshness always come from the current query.
+const publicOptions = unstable_cache(getSipsaReferenceOptions, ["sipsa-options-v1"], { revalidate: 3600 });
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +67,7 @@ export default async function SipsaReferencesPage({
     ? pageValue
     : 1;
   const [options, result] = await Promise.all([
-    getSipsaReferenceOptions(),
+    publicOptions(),
     listSipsaReferences({ filters, page: requestedPage }),
   ]);
   const median = product && result.totalPages === 1 ? marketMedian(result.rows) : null;
@@ -198,7 +202,7 @@ export default async function SipsaReferencesPage({
             <button className="min-h-11 rounded-xl bg-emerald-800 px-5 font-semibold text-white hover:bg-emerald-900" type="submit">
               Aplicar filtros
             </button>
-            <Link className="inline-flex min-h-11 items-center font-semibold text-emerald-900 underline" href="/referencias-precios">
+            <Link prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-emerald-900 underline" href="/referencias-precios">
               Limpiar filtros
             </Link>
           </div>
@@ -255,7 +259,7 @@ export default async function SipsaReferencesPage({
           <p className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-700">
             No encontramos observaciones para estos filtros. SIPSA puede omitir
             días sin publicación. Prueba otro mercado, producto o fecha.
-            {product.includes(" ") && <Link className="block py-3 font-bold text-primary underline" href={`/referencias-precios?producto=${encodeURIComponent(product.split(" ")[0])}`}>
+            {product.includes(" ") && <Link prefetch={false} className="block py-3 font-bold text-primary underline" href={`/referencias-precios?producto=${encodeURIComponent(product.split(" ")[0])}`}>
               Consultar otras variedades de {product.split(" ")[0]} en todos los mercados
             </Link>}
           </p>

@@ -62,6 +62,8 @@ export default async function Home() {
             <Image
               alt="Dos vendedoras atienden un puesto de frutas y verduras en la plaza de mercado."
               className="relative aspect-[4/3] w-full rounded-[1.6rem] border-4 border-surface bg-surface-muted object-cover object-[50%_28%] shadow-lg sm:rounded-[1.8rem] sm:border-[6px]"
+              width={860}
+              height={1147}
               preload
               sizes="(min-width: 1280px) 590px, (min-width: 1024px) 48vw, 100vw"
               src="/mercado-potrerillo.webp"

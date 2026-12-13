@@ -1,3 +1,4 @@
+import { listSipsaReferences } from "../sipsa/sipsa-queries";
 import { cashCsv, cashReport, period } from "../business/cash";
 import { applyPayment, recordSale, voidSale, SaleError } from "../business/sale-service";
 import assert from "node:assert/strict";
@@ -182,6 +183,56 @@ describe(
       assert.equal((await read()).dismissed, false);
       await database.product.update({ where: { id: productId }, data: { unit: "UNIT" } });
       assert.equal(await database.stockWatch.count({ where: { productId } }), 0);
+    });
+
+    it("paginates a thousand cash movements without truncating Colombia totals or CSV", async () => {
+      const ownerId = producer.userId;
+      const dates = period("2024-03-01","2024-03-31")!;
+      await database.cashEntry.createMany({ data: Array.from({ length: 1000 }, (_,i) => ({
+        ownerId, operation: randomUUID(), income: i % 4 === 0, amount: BigInt(1000),
+        day: new Date("2024-03-31"), category: "Transporte", crop: "Papa capira",
+      })) });
+      const first = await cashReport(database, ownerId, dates, 1);
+      const last = await cashReport(database, ownerId, dates, 50);
+      const full = await cashReport(database, ownerId, dates);
+      assert.equal(first.entries.length, 21);
+      assert.equal(last.entries.length, 20);
+      assert.deepEqual(first.entries.slice(0,20), full.entries.slice(0,20));
+      assert.deepEqual(last.entries, full.entries.slice(-20));
+      assert.equal(first.summary["Flujo neto"], BigInt(-500000));
+      assert.deepEqual(last.summary, full.summary);
+      assert.equal(full.days.length, 1);
+      assert.equal(cashCsv(full).split("Papa capira").length - 1, 1000);
+    });
+
+    it("returns the latest Papa Capira reference per market and handles empty and excessive pages", async () => {
+      const marker = randomUUID();
+      const filters = { product: "Papa Capira", variety: "", presentation: marker, market: "",
+        from: null, through: null, freshness: "all" as const };
+      const markets = ["Medellín, Central Mayorista de Antioquia", "Pasto, El Potrerillo",
+        ...Array.from({ length: 24 }, (_,i) => "Mercado de prueba " + i)];
+      try {
+        await database.sipsaPriceReference.createMany({ data: markets.flatMap(market =>
+          [1,2].map(day => ({
+            fingerprint: randomUUID(), productName: "Papa", variety: "Capira", presentation: marker,
+            market, unit: "KG", priceCOP: day * 1000, source: "TEST", sourceUrl: "https://example.test",
+            observedAt: new Date(Date.UTC(2024, 1, day)),
+          }))) });
+        const first = await listSipsaReferences({ filters, page: 1 }, database);
+        assert.equal(first.total, 26);
+        assert.equal(first.rows.length, 25);
+        const last = await listSipsaReferences({ filters, page: Number.MAX_SAFE_INTEGER }, database);
+        assert.equal(last.currentPage, 2);
+        assert.equal(last.rows.length, 1);
+        for (const row of [...first.rows,...last.rows]) {
+          assert.equal(row.priceCOP, 2000);
+          assert.equal(row.observedAt.toISOString().slice(0,10), "2024-02-02");
+        }
+        const empty = await listSipsaReferences({ filters: { ...filters, market: "Sin registros" }, page: 5 }, database);
+        assert.deepEqual(empty, { rows: [], total: 0, currentPage: 1, totalPages: 1 });
+      } finally {
+        await database.sipsaPriceReference.deleteMany({ where: { presentation: marker, source: "TEST" } });
+      }
     });
 
     it("reconciles Bogotá month boundaries, freight, discounts, unpaid orders and later receipts", async () => {
