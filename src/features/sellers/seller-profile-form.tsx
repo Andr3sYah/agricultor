@@ -104,6 +104,12 @@ export function SellerProfileForm({
       }}
     >
       {returnTo && <input name="returnTo" type="hidden" value={returnTo} />}
+      {returnTo && (
+        <p className="rounded-xl bg-surface-accent p-4">
+          Completa tu ubicación y autoriza tus datos de contacto una sola vez.
+          Los usaremos en tus próximas ofertas. Puedes dejar la presentación en blanco.
+        </p>
+      )}
       <section className={panel}>
         <h2 className="text-2xl font-bold">Así te conocerán</h2>
         <label className="block font-medium">Nombre del vendedor o negocio (opcional)
@@ -112,9 +118,10 @@ export function SellerProfileForm({
             placeholder="Ej. Finca La Esperanza" />
         </label>
         <p className="text-sm">Si lo dejas vacío, aparecerás como «Productor local». Tu nombre de cuenta se mantiene privado.</p>
-        <label className="block font-medium">Título del perfil (opcional)
-          <input className={fieldClass} name="title" maxLength={80} defaultValue={profile?.title ?? ""} placeholder="Productores de papa del altiplano" />
+        <label className="block font-medium">Frase de presentación (opcional)
+          <input className={fieldClass} name="title" aria-describedby="title-help" maxLength={80} defaultValue={profile?.title ?? ""} placeholder="Productores de papa del altiplano" />
         </label>
+        <p id="title-help" className="text-sm">Aparece debajo del nombre de tu tienda en el perfil público. Se guarda una sola vez y puedes cambiarla cuando quieras.</p>
         <label className="block font-medium">Descripción (opcional)
           <textarea className={fieldClass} defaultValue={profile?.description ?? ""} name="description"
             maxLength={600} rows={4} placeholder="Cuéntales qué cultivas, cómo cosechas o dónde entregas." />

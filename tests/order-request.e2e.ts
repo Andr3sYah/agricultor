@@ -780,8 +780,9 @@ async function main(): Promise<void> {
       await expect(producerPage).toHaveURL(
         `${baseURL}/mi-cuenta/perfil-vendedor?returnTo=%2Fmi-cuenta%2Fproductos%3Fintent%3Dsell`,
       );
+      const salesSetupUrl = producerPage.url();
       await producerPage.getByLabel("Nombre del vendedor o negocio").fill("Distribución de prueba");
-      await producerPage.getByLabel("Título del perfil").fill("Cosechas de Antioquia");
+      await producerPage.getByLabel("Frase de presentación").fill("Cosechas de Antioquia");
       await producerPage.getByRole("combobox", { name: "Departamento", exact: true }).selectOption("Antioquia");
       await producerPage.getByRole("combobox", { name: "Municipio", exact: true }).selectOption(municipality);
       await producerPage.getByLabel("Teléfono de contacto").fill("3001234567");
@@ -877,6 +878,10 @@ async function main(): Promise<void> {
       await expect(publicCrop).toContainText(/2\.000/);
       await expect(publicCrop.locator("time")).toHaveAttribute("datetime", /Z$/);
 
+      await producerPage.goto(salesSetupUrl);
+      await expect(producerPage).toHaveURL(`${baseURL}/mi-cuenta/productos?intent=sell`);
+      await expect(producerPage.getByLabel("Frase de presentación")).toHaveCount(0);
+      await expect(producerPage.getByRole("button", { name: "Vender producto" })).toBeVisible();
       const directSaleName = `Venta directa E2E ${suffix}`;
       const directSaleMunicipality = municipality;
       await cropName.fill(directSaleName);
@@ -2015,6 +2020,7 @@ async function main(): Promise<void> {
 
       await producerPage.goto(`${baseURL}/mi-cuenta`);
       await producerPage.getByRole("link", { name: "Editar mis datos" }).click();
+      await expect(producerPage.getByLabel("Frase de presentación")).toHaveValue("Cosechas de Antioquia");
       await expect(producerPage.getByLabel("Nombre del vendedor o negocio")).toHaveValue("Distribución de prueba");
       await expect(producerPage.getByLabel("Descripción")).toHaveValue("Distribuimos papa y hortalizas.");
       await expect(producerPage.getByLabel("Ubicación exacta (opcional)")).toHaveValue("Finca privada E2E");
@@ -2066,7 +2072,7 @@ async function main(): Promise<void> {
       await expect(producerPage.getByRole("button", { name: "Quitar foto del perfil" })).toHaveCount(0);
       await producerPage.getByLabel("Acepto publicar mi ubicación exacta").uncheck();
       await producerPage.getByLabel("Nombre del vendedor o negocio").fill("");
-      await producerPage.getByLabel("Título del perfil").fill("");
+      await producerPage.getByLabel("Frase de presentación").fill("");
       await producerPage.getByLabel("Descripción").fill("");
       await producerPage.getByLabel("Acepto publicar mi teléfono y correo").uncheck();
       await producerPage.getByRole("button", { name: "Guardar perfil" }).click();

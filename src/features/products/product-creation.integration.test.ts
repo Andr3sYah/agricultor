@@ -178,6 +178,10 @@ describe(
     });
 
     it("creates fixed and negotiable offers with inventory in one published product record", async () => {
+      const before = await database.sellerProfile.findUniqueOrThrow({
+        where: { ownerId: completeProducer.userId },
+      });
+      assert.equal(before.title, null);
       const fixed = await createProducerProduct(
         completeProducer,
         productInput(),
@@ -196,6 +200,9 @@ describe(
         database,
       );
 
+      assert.deepEqual(await database.sellerProfile.findUniqueOrThrow({
+        where: { ownerId: completeProducer.userId },
+      }), before, "Publishing twice must preserve all seller data, including a blank title");
       assert.equal(fixed.ok, true);
       assert.equal(negotiable.ok, true);
       if (!fixed.ok || !negotiable.ok) return;
