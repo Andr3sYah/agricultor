@@ -4,6 +4,7 @@ export const channels = ["Finca", "Plaza", "WhatsApp", "Otro"];
 export const methods = ["Efectivo", "Transferencia", "Tarjeta", "Otro"];
 export type SaleInput = Quote & {
   operation: string;
+  customerId?: string;
   customer: string;
   channel: string;
   method: string;

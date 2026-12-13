@@ -8,7 +8,7 @@ export class SaleError extends Error {}
 const changed = "El producto cambió o faltan existencias. Actualiza el inventario y revisa la venta.";
 
 export async function recordSale(db: PrismaClient, ownerId: string, input: SaleInput) {
-  const { operation, customer, channel, method, date, received, freight, discount, lines } = input;
+  const { customerId, operation, customer, channel, method, date, received, freight, discount, lines } = input;
   if (!/^[a-f0-9-]{36}$/.test(operation) || typeof customer !== "string" || customer.length > 80 ||
       !channels.includes(channel) || !methods.includes(method) || !/^\d{4}-\d\d-\d\d$/.test(date) ||
       date < "2000-01-01" || date > today() || !Number.isFinite(Date.parse(date)) ||
@@ -21,7 +21,7 @@ export async function recordSale(db: PrismaClient, ownerId: string, input: SaleI
     productId: item.id, name: item.name, unit: item.unit, quantity, price,
   })).sort((a,b) => a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0);
   const fingerprint = createHash("sha256").update(JSON.stringify({
-    customer, channel, method, date, received, freight, discount, rows,
+    customerId, customer, channel, method, date, received, freight, discount, rows,
   })).digest("hex");
 
   return db.$transaction(async tx => {
@@ -43,7 +43,12 @@ export async function recordSale(db: PrismaClient, ownerId: string, input: SaleI
     });
     const result = calculateQuote({ lines: checked, freight, discount });
     if ("error" in result) throw new SaleError(result.error);
-    if (!result.total || BigInt(received) !== result.total) throw new SaleError("Registra únicamente ventas pagadas en su totalidad.");
+    const paid = BigInt(received);
+    if (!result.total || paid > result.total) throw new SaleError("Revisa el valor recibido.");
+    const account = typeof customerId === "string" && customerId
+      ? await tx.businessCustomer.findFirst({ where: { id: customerId, ownerId, archived: false } })
+      : null;
+    if ((customerId || paid < result.total) && !account) throw new SaleError("Selecciona un cliente activo para el fiado.");
     const snapshots = rows.map(row => ({
       productId: row.productId, unit: row.unit, name: row.name,
       quantity: parseProductQuantity(row.quantity)!, priceCOP: parseProductPrice(row.price)!,
@@ -56,8 +61,8 @@ export async function recordSale(db: PrismaClient, ownerId: string, input: SaleI
       if (!updated.count) throw new SaleError(changed);
     }
     const sale = await tx.externalSale.create({ data: {
-      ownerId, operation, fingerprint, customer: customer.trim() || null, channel, method,
-      soldOn: new Date(date), received: result.total, total: result.total,
+      ownerId, operation, fingerprint, customerId: account?.id, customer: account?.name || customer.trim() || null, channel, method,
+      soldOn: new Date(date), received: paid, total: result.total,
       freight: result.shipping, discount: result.reduction, lines: { create: snapshots },
     } });
     return sale.id;
@@ -71,7 +76,7 @@ export async function voidSale(db: PrismaClient, ownerId: string, id: string) {
     });
     if (!updated.count) throw new SaleError("La venta ya fue anulada o no está disponible.");
     const sale = await tx.externalSale.findUniqueOrThrow({ where: { id }, include: { lines: { orderBy: { productId: "asc" } } } });
-    if (sale.total !== sale.received) throw new SaleError("Revisa los abonos antes de anular.");
+    if (await tx.salePayment.count({ where: { saleId: id } })) throw new SaleError("Revisa los abonos antes de anular.");
     for (const line of sale.lines) {
       const restored = await tx.product.updateMany({
         where: { id: line.productId, ownerId, unit: line.unit, availableQuantity: { lte: line.quantity.negated().plus("999999999.999") } },
@@ -79,5 +84,30 @@ export async function voidSale(db: PrismaClient, ownerId: string, id: string) {
       });
       if (!restored.count) throw new SaleError("Revisa el producto, la unidad y la capacidad del inventario antes de anular.");
     }
+  });
+}
+
+export type Payment = { saleId: string; reference: string; amount: string; method: string };
+
+export async function applyPayment(db: PrismaClient, ownerId: string, payment: Payment) {
+  const { saleId, reference, amount, method } = payment;
+  if (typeof saleId !== "string" || !saleId || typeof reference !== "string" ||
+      !/^[a-f0-9-]{36}$/.test(reference) || typeof amount !== "string" ||
+      !/^[1-9]\d{0,17}$/.test(amount) || !methods.includes(method)) throw new SaleError("Revisa el abono en pesos enteros.");
+  const value = BigInt(amount);
+  return db.$transaction(async tx => {
+    // Lock the sale across retries, competing payments and reversals.
+    await tx.$queryRaw`SELECT id FROM "ExternalSale" WHERE id = ${saleId} AND "ownerId" = ${ownerId} FOR UPDATE`;
+    const sale = await tx.externalSale.findFirst({ where: { id: saleId, ownerId, voidedAt: null } });
+    if (!sale?.customerId) throw new SaleError("Venta no disponible.");
+    const prior = await tx.salePayment.findUnique({ where: { saleId_reference: { saleId, reference } } });
+    if (prior) {
+      if (prior.amount !== value || prior.method !== method) throw new SaleError("Referencia ya utilizada. Consulta el historial.");
+      return prior.id;
+    }
+    if (sale.received + value > sale.total) throw new SaleError("El abono supera el saldo pendiente.");
+    const entry = await tx.salePayment.create({ data: { saleId, reference, amount: value, method } });
+    await tx.externalSale.update({ where: { id: saleId }, data: { received: { increment: value } } });
+    return entry.id;
   });
 }
