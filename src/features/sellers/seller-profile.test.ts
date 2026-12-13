@@ -240,6 +240,7 @@ describe("seller profile contact opt-in normalization", () => {
     const markup = renderToStaticMarkup(
       createElement(SellerPublicContact, {
         negotiating: true,
+        product: { id: "abc", name: "Papa & maíz" },
         profile: {
           department: "Cundinamarca",
           municipality: "La Vega",
@@ -257,7 +258,9 @@ describe("seller profile contact opt-in normalization", () => {
 
     assert.match(markup, /Contacta al vendedor para acordar el precio/);
     assert.match(markup, /fuera de Agricultor/);
-    assert.match(markup, /href="https:\/\/wa\.me\/573011234567"/);
+    assert.match(markup, /href="https:\/\/wa\.me\/573011234567\?text=/);
+    const message = new URL(markup.match(/href="(https:[^"]+)"/)![1]).searchParams.get("text");
+    assert.match(message ?? "", /Encontré tu producto en .*\/catalogo\/abc.*Papa & maíz/);
     assert.match(markup, /href="tel:\+573011234567"/);
     assert.match(markup, /href="mailto:ventas@example\.test"/);
     assert.match(markup, /Teléfono de contacto: \+57 3011234567/);
@@ -302,6 +305,8 @@ describe("seller profile contact opt-in normalization", () => {
       ownerId: "owner",
       name: "Productor",
       description: "Productos locales",
+      title: null, avatar: null,
+      showProfileLocation: true,
       department: "Antioquia",
       municipality: "Medellín",
       neighborhood: null,

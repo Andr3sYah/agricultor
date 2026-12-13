@@ -34,3 +34,9 @@ describe("filtro de texto para referencias SIPSA", () => {
     ]);
   });
 });
+
+it("combina producto y variedad en una búsqueda de Papa Capira", () => {
+  const where = buildSipsaReferenceWhere(filters("Papa  Capira"));
+  assert.match(where.sql, / AND /);
+  assert.deepEqual(where.values, ["%Papa%", "%Papa%", "%Papa%", "%Capira%", "%Capira%", "%Capira%"]);
+});

@@ -48,6 +48,7 @@ export type ProductPhotoUploadState = {
 };
 
 function productData(data: {
+  description?: string;
   name: string;
   category: string;
   availableQuantity: string;
@@ -58,6 +59,7 @@ function productData(data: {
 }) {
   return {
     name: data.name,
+    description: data.description ?? null,
     category: data.category,
     availableQuantity: new Prisma.Decimal(data.availableQuantity),
     unit: data.unit,
@@ -85,11 +87,11 @@ const MAX_PRODUCT_INVENTORY = new Prisma.Decimal("999999999.999");
 function submittedValues(formData: FormData): ProductFormState["values"] {
   const values: Partial<Record<ProductField, string>> = {};
   const fields: ProductField[] = [
-    "name", "category", "availableQuantity", "unit", "pricingType", "priceCOP", "municipality",
+    "description", "name", "category", "availableQuantity", "unit", "pricingType", "priceCOP", "municipality",
   ];
   for (const field of fields) {
     const value = formData.get(field);
-    if (typeof value === "string") values[field] = value.slice(0, 100);
+    if (typeof value === "string") values[field] = value.slice(0, field === "description" ? 350 : 100);
   }
   return values;
 }
@@ -116,7 +118,7 @@ export async function createProduct(
   }
 
   const intent = formData.get("intent");
-  const publish = intent === "sell";
+  const publish = intent === "sell" && Number(result.data.availableQuantity) > 0;
   const creation = await createProducerProduct(identity, result.data, publish, prisma);
   if (!creation.ok) {
     if (creation.code === "seller-profile-incomplete") {
@@ -143,7 +145,9 @@ export async function createProduct(
     ok: true,
     message: creation.published
       ? "Publicamos tu oferta y guardamos la cantidad en tu inventario."
-      : "Guardamos el producto en tu inventario privado; aún no es una oferta pública.",
+      : Number(result.data.availableQuantity) === 0
+        ? "Producto agotado. Quedó en tu inventario. Agrega existencias para publicarlo."
+        : "Guardamos el producto en tu inventario privado; aún no es una oferta pública.",
     createdProductId: creation.productId,
     createdProductPublished: creation.published,
     values: submittedValues(formData),
@@ -447,14 +451,21 @@ export async function uploadProductPhoto(
     return { message: "No encontramos ese producto en tu cuenta." };
   }
 
-  const product = await prisma.product.findFirst({
+  const slot = formData.get("slot") ?? "main";
+  if (slot !== "main" && slot !== "photoTwo" && slot !== "photoThree" && slot !== "avatar") {
+    return { message: "Elige un espacio de foto válido." };
+  }
+  const product = slot === "avatar" ? await prisma.sellerProfile.findFirst({
+    where: { id: productId, ownerId: identity.userId, published: true },
+    select: { id: true },
+  }) : await prisma.product.findFirst({
     where: { id: productId, ownerId: identity.userId },
     select: { id: true, isPublished: true },
   });
   if (!product) {
     return { message: "No encontramos ese producto en tu cuenta." };
   }
-  if (!product.isPublished) {
+  if ("isPublished" in product && !product.isPublished) {
     return {
       message: "Publica la oferta antes de agregar una foto pública. Puedes vender sin foto.",
     };
@@ -465,7 +476,7 @@ export async function uploadProductPhoto(
     return {
       message: submittedPhotos.length === 0
         ? "Elige una foto antes de subirla."
-        : "Sube una sola foto por producto.",
+        : "Sube una foto por espacio.",
     };
   }
   const submittedPhoto = submittedPhotos[0];
@@ -491,6 +502,7 @@ export async function uploadProductPhoto(
 
   const uploaded = await uploadProductPhotoToCloudinary({
     productId: product.id,
+    slot,
     file,
     credentials: cloudinary.credentials,
   });
@@ -502,9 +514,19 @@ export async function uploadProductPhoto(
     };
   }
 
+  if (slot === "avatar") {
+    const saved = await prisma.sellerProfile.updateMany({
+      where: { id: product.id, ownerId: identity.userId, published: true },
+      data: { avatar: uploaded.photoUrl },
+    });
+    if (!saved.count) return { message: "El perfil ya no está publicado." };
+    revalidatePath("/mi-cuenta/perfil-vendedor");
+    revalidatePath(`/vendedores/${product.id}`);
+    return { ok: true, message: "Foto del perfil actualizada.", photoUrl: uploaded.photoUrl };
+  }
   const updated = await prisma.product.updateMany({
     where: { id: product.id, ownerId: identity.userId, isPublished: true },
-    data: { photoUrl: uploaded.photoUrl },
+    data: { [slot === "main" ? "photoUrl" : slot]: uploaded.photoUrl },
   });
   if (updated.count !== 1) {
     return { message: "No encontramos ese producto en tu cuenta." };

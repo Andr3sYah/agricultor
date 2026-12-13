@@ -1,0 +1,4 @@
+ALTER TABLE "Product" ADD COLUMN "description" VARCHAR(350),
+ ADD COLUMN "photoTwo" VARCHAR(2048), ADD COLUMN "photoThree" VARCHAR(2048);
+ALTER TABLE "SellerProfile" ADD COLUMN "title" VARCHAR(80), ADD COLUMN "avatar" VARCHAR(2048);
+ALTER TABLE "SellerProfile" ADD COLUMN "showProfileLocation" BOOLEAN NOT NULL DEFAULT true;

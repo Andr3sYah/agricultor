@@ -155,7 +155,7 @@ export default async function RequestOrderPage({
         {sellerProfile && (
           <SellerPublicContact
             negotiating={product.pricingType === "NEGOTIABLE"}
-            profile={sellerProfile}
+            profile={sellerProfile} product={product}
           />
         )}
         {product.pricingType === "NEGOTIABLE" ? (

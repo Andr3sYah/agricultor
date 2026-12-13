@@ -1,5 +1,6 @@
 const PRODUCT_DRAFT_FIELD_LIMITS = {
   name: 100,
+  description: 350,
   category: 100,
   availableQuantity: 13,
   unit: 30,

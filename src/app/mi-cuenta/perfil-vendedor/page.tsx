@@ -1,3 +1,4 @@
+import { PhotoSlot } from "@/features/products/product-photo-uploader";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SellerProfileForm } from "@/features/sellers/seller-profile-form";
@@ -37,6 +38,8 @@ export default async function SellerProfileSettings({
           returnTo={returnTo}
         />
       ) : <p>Esta opción todavía no está disponible.</p>}
+      {profile?.published && <PhotoSlot slot="avatar" productId={profile.id} productName={profile.name}
+        category="Perfil" photoUrl={profile.avatar} photoUploadEnabled />}
       {profile?.published && <Link className="inline-flex min-h-11 items-center font-semibold text-emerald-900 underline" href={getSellerProfileHref(profile.id)}>Ver mi perfil público</Link>}
     </main>
   );

@@ -60,6 +60,13 @@ describe("Cloudinary product photo upload", () => {
     );
   });
 
+  it("accepts the existing COUDINARY_API_KEY alias and prefers the standard name", () => {
+    const env = { CLOUDINARY_CLOUD_NAME: credentials.cloudName, COUDINARY_API_KEY: credentials.apiKey, CLOUDINARY_API_SECRET: credentials.apiSecret };
+    assert.deepEqual(getCloudinaryCredentials(env), { ok: true, credentials });
+    assert.deepEqual(getCloudinaryCredentials({ ...env, CLOUDINARY_API_KEY: "987" }),
+      { ok: true, credentials: { ...credentials, apiKey: "987" } });
+  });
+
   it("reports missing configuration names without returning credential values", () => {
     assert.deepEqual(getCloudinaryCredentials({}), {
       ok: false,
@@ -177,4 +184,19 @@ describe("Cloudinary product photo upload", () => {
     });
     assert.deepEqual(offline, { ok: false, code: "network" });
   });
+});
+
+it("keeps gallery and profile uploads separate from the cover", async () => {
+  for (const slot of ["photoTwo", "photoThree", "avatar"] as const) {
+    const result = await uploadProductPhotoToCloudinary({
+      productId: "abc123", slot, file: photo(jpegBytes, "image/jpeg"), credentials,
+      fetcher: async (_, init) => {
+        const body = init?.body as FormData;
+        assert.equal(body.get("folder"), slot === "avatar" ? "sellers/abc123" : "products/abc123");
+        assert.equal(body.get("public_id"), slot);
+        return Response.json({ secure_url: "https://res.cloudinary.com/test-cloud/image/upload/test.jpg" });
+      },
+    });
+    assert.equal(result.ok, true);
+  }
 });

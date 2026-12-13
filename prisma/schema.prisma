@@ -64,6 +64,9 @@ model User {
 }
 
 model SellerProfile {
+  showProfileLocation Boolean @default(true)
+  title String? @db.VarChar(80)
+  avatar String? @db.VarChar(2048)
   id          String  @id @default(cuid())
   ownerId     String  @unique
   owner       User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -141,6 +144,9 @@ model UserRole {
 }
 
 model Product {
+  description String? @db.VarChar(350)
+  photoTwo String? @db.VarChar(2048)
+  photoThree String? @db.VarChar(2048)
   id                    String   @id @default(cuid())
   ownerId               String
   owner                 User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)

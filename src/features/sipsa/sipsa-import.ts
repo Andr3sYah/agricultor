@@ -459,12 +459,26 @@ export async function parseSipsaWorkbook(
 
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(new Uint8Array(buffer).buffer);
+  const seen = new Map<string, SipsaPriceRow>();
+  const rejected: SipsaRejectedRow[] = [];
+  let duplicates = 0;
+  let compatible = false;
   for (const worksheet of workbook.worksheets) {
-    const wide = parseWideSipsaSheet(worksheet, sourceUrl, now);
-    if (wide) return wide;
-    const columnar = parseColumnarSheet(worksheet, sourceUrl, now);
-    if (columnar) return columnar;
+    if (worksheet.state !== "visible") continue;
+    const parsed = parseWideSipsaSheet(worksheet, sourceUrl, now)
+      ?? parseColumnarSheet(worksheet, sourceUrl, now);
+    if (!parsed) continue;
+    compatible = true;
+    duplicates += parsed.duplicates;
+    for (const error of parsed.rejected) rejected.push(error);
+    for (const row of parsed.accepted) {
+      const previous = seen.get(row.fingerprint);
+      if (!previous) seen.set(row.fingerprint, row);
+      else if (sameObservation(previous, row)) duplicates++;
+      else throw new Error(`Precios incompatibles entre hojas para ${row.productName} en ${row.market}.`);
+    }
   }
+  if (compatible) return { accepted: [...seen.values()], rejected, duplicates };
   throw new Error("El archivo no contiene una hoja con el formato diario SIPSA ni columnas compatibles.");
 }
 

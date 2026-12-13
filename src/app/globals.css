@@ -38,3 +38,27 @@ body {
   outline: 3px solid #0f766e;
   outline-offset: 3px;
 }
+
+@layer base {
+  body {
+    background: radial-gradient(ellipse at top left, #fff0cd, transparent 38rem),
+      linear-gradient(160deg, #fffcf4, #f5f7ed);
+    min-height: 100vh;
+  }
+  main h1, main h2 { font-family: Georgia, "Times New Roman", serif; }
+  main article { box-shadow: 0 5px 18px #304a2610; }
+  main input, main textarea, main select { accent-color: var(--primary); }
+}
+
+.campo {
+  background:
+    url("/cordillera.svg") bottom center / 100% 58px no-repeat,
+    linear-gradient(120deg, #fff3cd, #e2efd5);
+  padding-bottom: 4rem;
+  border: 1px solid #ced9bc;
+}
+
+#welcome-title span {
+  display: inline-block;
+  background: linear-gradient(transparent 81%, #f7ca57 81% 94%, transparent 94%);
+}

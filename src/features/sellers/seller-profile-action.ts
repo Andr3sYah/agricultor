@@ -20,14 +20,14 @@ export async function saveSellerProfile(_previous: ProfileState, form: FormData)
   const identity = await getCurrentIdentity();
   if (!identity?.roles.includes("PRODUCER")) return { message: "Necesitas el perfil de vendedor." };
   if (!await isSellerProfileAvailable()) return { message: "Esta opción todavía no está disponible." };
-  const fields = ["name", "description"] as const;
+  const fields = ["name", "description", "title"] as const;
   const values = Object.fromEntries(fields.map((field) => {
     const value = form.get(field);
     return [field, typeof value === "string" ? value.trim() : ""];
   })) as Record<(typeof fields)[number], string>;
   if (
     values.name.length < 2 || values.name.length > 80 ||
-    values.description.length > 600 ||
+    values.title.length > 80 || values.description.length > 600 ||
     fields.some((field) => values[field].includes("\0"))
   ) {
     return { message: "Escribe un nombre válido para tu perfil." };
@@ -79,6 +79,7 @@ export async function saveSellerProfile(_previous: ProfileState, form: FormData)
     department: location.department,
     municipality: location.municipality,
     published,
+    showProfileLocation: form.get("showProfileLocation") === "on",
     neighborhood,
     exactLocation,
     exactLocationPublic,

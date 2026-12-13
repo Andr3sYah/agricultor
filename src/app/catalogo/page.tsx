@@ -91,6 +91,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         select: {
           sellerProfile: {
             select: {
+              id: true, published: true, name: true,
               department: true,
               municipality: true,
               neighborhood: true,
@@ -159,7 +160,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         </Link>
         )}
       </div>
-      <section className="mt-4 overflow-hidden rounded-3xl border border-[#d8dfce] bg-surface-accent px-5 py-7 sm:px-8 sm:py-9">
+      <section className="campo mt-4 overflow-hidden rounded-3xl border border-[#d8dfce] bg-surface-accent px-5 py-7 sm:px-8 sm:py-9">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary sm:text-sm">
           Productos del campo colombiano
         </p>
@@ -473,7 +474,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                   )}
                 </dl>
                 {sellerProfile && (
-                  <SellerPublicContact profile={sellerProfile} />
+                  <>
+                    {sellerProfile.published && <Link className="inline-flex min-h-11 items-center font-bold text-primary underline wrap-anywhere" href={`/vendedores/${encodeURIComponent(sellerProfile.id)}`}>
+                      Ir al perfil del vendedor · {sellerProfile.name}
+                    </Link>}
+                    <SellerPublicContact profile={sellerProfile} product={product} />
+                  </>
                 )}
                 {product.pricingType === "NEGOTIABLE" ? (
                   <p className="mt-5 rounded-xl border border-primary/20 bg-surface-accent p-3 text-sm text-foreground/80">
