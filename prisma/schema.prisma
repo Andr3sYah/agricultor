@@ -147,6 +147,7 @@ model UserRole {
 }
 
 model Product {
+  stockWatch StockWatch?
   description String? @db.VarChar(350)
   photoTwo String? @db.VarChar(2048)
   photoThree String? @db.VarChar(2048)
@@ -358,6 +359,8 @@ enum FarmActivityType {
 }
 
 model FarmActivity {
+  expectedQuantity Decimal? @db.Decimal(12, 3)
+  expectedUnit String?
   id            String            @id @default(cuid())
   userId        String
   activityType  FarmActivityType
@@ -455,4 +458,12 @@ model CashEntry {
 
   @@unique([ownerId, operation])
   @@index([ownerId, day])
+}
+
+model StockWatch {
+  productId String @id
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  minimum Decimal @db.Decimal(12, 3)
+  triggeredAt DateTime?
+  dismissed Boolean @default(false)
 }

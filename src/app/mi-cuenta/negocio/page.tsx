@@ -15,7 +15,7 @@ export default async function BusinessPage() {
   const [products, profile] = await Promise.all([
     prisma.product.findMany({
       where: { ownerId },
-      select: { id: true, name: true, unit: true, availableQuantity: true, priceCOP: true },
+      select: { id: true, name: true, unit: true, availableQuantity: true, priceCOP: true, stockWatch: { select: { minimum: true } } },
       orderBy: [{ name: "asc" }, { id: "asc" }],
     }),
     prisma.sellerProfile.findUnique({
@@ -37,7 +37,7 @@ export default async function BusinessPage() {
         <p className="mt-2">Prepara una cotización, revisa tus existencias o comparte tu tienda.</p>
       </header>
       <BusinessTools
-        items={products.map(({ availableQuantity, ...item }) => ({ ...item, stock: availableQuantity.toString() }))}
+        items={products.map(({ availableQuantity, stockWatch, ...item }) => ({ ...item, minimum: stockWatch?.minimum.toString(), stock: availableQuantity.toString() }))}
         shop={profileUrl && profile?.name ? profile.name : "Productor local"}
         profileUrl={profileUrl}
       />

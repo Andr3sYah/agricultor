@@ -1,5 +1,6 @@
 "use client";
 
+import { changeWatch } from "./watch";
 import { SaleForm } from "./sale-form";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -19,9 +20,31 @@ function Inventory({ items }: { items: StockItem[] }) {
   const [unit, setUnit] = useState(units[0]);
   const [threshold, setThreshold] = useState("5");
   const matches = lowStock(items, unit, threshold);
+  const [selected, setSelected] = useState("");
+  const watched = items.find(p => p.id === selected) ?? items[0];
   return (
     <section className={panel}>
       <h2 className="text-2xl font-bold">Existencias bajas</h2>
+      <details className="border-t border-border pt-3">
+        <summary className="cursor-pointer font-bold">Alertas por producto</summary>
+        <p className="my-3 text-sm">Recibirás un aviso interno al llegar al mínimo. Usa 0 para avisar solo al agotarse. Si cambias de unidad, configura el mínimo de nuevo.</p>
+        <label>Producto para alertas
+          <select className={field} value={watched.id} onChange={e => setSelected(e.target.value)}>
+            {items.map(p => <option value={p.id} key={p.id}>{p.name} · {unitName(p.unit)} {p.minimum && "✓"}</option>)}
+          </select>
+        </label>
+        <form key={watched.id + ":" + watched.minimum} action={changeWatch} className="my-3 space-y-2">
+          <input type="hidden" name="productId" value={watched.id} />
+          <input type="hidden" name="unit" value={watched.unit} />
+          <label className="block">Mínimo en {unitName(watched.unit).toLowerCase()}
+            <input className={field} name="minimum" defaultValue={watched.minimum} required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,3})?" />
+          </label>
+          <button className={button} name="mode" value="save">Guardar alerta</button>
+          {watched.minimum && <><p role="status">Alerta activa en {amountLabel(watched.minimum, watched.unit)}</p>
+            <button className={secondary} name="mode" value="remove" formNoValidate>Quitar alerta</button></>}
+        </form>
+        <Link href="/mi-cuenta/avisos" className="font-bold underline">Consultar avisos</Link>
+      </details>
       <p className="text-sm">Revisa qué productos están en el mínimo o por debajo. El límite solo se usa en esta consulta.</p>
       <label className="block font-semibold">Unidad de inventario
         <select className={field} value={unit} onChange={e => setUnit(e.target.value)}>
@@ -114,6 +137,7 @@ export function BusinessTools({ items, shop, profileUrl }: {
         <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/ventas">Historial de ventas externas</Link>
         <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/clientes">Clientes y fiados</Link>
         <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/caja">Caja y reportes</Link>
+        <div className="flex flex-wrap gap-4 font-semibold text-primary underline print:hidden"><Link href="/mi-cuenta/agenda#cosechas">Calendario de cosechas</Link><Link href="/mi-cuenta/calculadora">Comparar rentabilidad</Link></div>
         {saved && !lines.length && <p role="status" className="rounded-xl bg-surface-accent p-4">Venta registrada. Actualizamos las existencias.</p>}
         {preview ? <>
           <p className="rounded-xl bg-surface-accent p-4 leading-7 whitespace-pre-wrap wrap-anywhere print:p-0">{preview}</p>

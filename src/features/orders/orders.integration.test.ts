@@ -161,6 +161,29 @@ describe(
       return { input, read, item };
     }
 
+    it("only re-arms a dismissed alert after restocking and resets on unit changes", async () => {
+      const { item } = await saleFixture();
+      const productId = item.id;
+      await database.stockWatch.create({ data: { productId, minimum: "0.5" } });
+      const read = () => database.stockWatch.findUniqueOrThrow({ where: { productId } });
+      const stock = (availableQuantity: string) => database.product.update({ where: { id: productId }, data: { availableQuantity } });
+      assert.equal((await read()).triggeredAt, null);
+      await stock("0.5");
+      const first = await read();
+      assert.ok(first.triggeredAt);
+      await database.stockWatch.update({ where: { productId }, data: { dismissed: true } });
+      await stock("0.1");
+      await stock("0");
+      assert.deepEqual(await read(), { ...first, dismissed: true });
+      await stock("1");
+      assert.equal((await read()).triggeredAt, null);
+      await stock("0");
+      assert.ok((await read()).triggeredAt);
+      assert.equal((await read()).dismissed, false);
+      await database.product.update({ where: { id: productId }, data: { unit: "UNIT" } });
+      assert.equal(await database.stockWatch.count({ where: { productId } }), 0);
+    });
+
     it("reconciles Bogotá month boundaries, freight, discounts, unpaid orders and later receipts", async () => {
       const ownerId = producer.userId;
       const { input } = await saleFixture();

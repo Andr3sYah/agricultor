@@ -31,9 +31,9 @@ El productor debe poder cotizar en la finca, registrar una venta en la plaza y s
 
 ## 5. Planificación agrícola y seguimiento
 
-- [ ] Reutilizar la agenda para un calendario de cosechas con fechas estimadas por el productor, cantidad esperada y unidad. La estimación no incrementa el inventario automáticamente.
-- [ ] Ampliar la calculadora para comparar escenarios de rendimiento, merma, transporte y precio. Mostrar costo unitario, punto de equilibrio y margen. Comparar solo unidades equivalentes. Las referencias SIPSA deben conservar fecha y mercado.
-- [ ] Permitir guardar umbrales por producto y avisar una vez al cruzar el mínimo. Reutilizar avisos internos antes de considerar tareas programadas.
+- [x] Reutilizar la agenda para un calendario de cosechas con fechas estimadas por el productor, cantidad esperada y unidad. La estimación no incrementa el inventario automáticamente.
+- [x] Ampliar la calculadora para comparar escenarios de rendimiento, merma, transporte y precio. Mostrar costo unitario, punto de equilibrio y margen. Comparar solo unidades equivalentes. Las referencias SIPSA deben conservar fecha y mercado.
+- [x] Permitir guardar umbrales por producto y avisar una vez al cruzar el mínimo. Reutilizar avisos internos antes de considerar tareas programadas.
 - Probar fin de mes, ausencia de cosechas, merma, cero unidades vendibles y cambios repetidos de stock.
 
 ## Controles para cada entrega

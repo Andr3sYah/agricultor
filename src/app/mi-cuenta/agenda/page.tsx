@@ -1,3 +1,4 @@
+import { amountLabel } from "@/features/business/quote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -20,7 +21,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-CO", {
   timeZone: "UTC",
 });
 
-export default async function FarmAgendaPage() {
+export default async function FarmAgendaPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const identity = await getCurrentIdentity();
   if (!identity) {
     redirect("/iniciar-sesion");
@@ -35,6 +36,9 @@ export default async function FarmAgendaPage() {
   }
 
   const { today, upcoming, past } = groupFarmActivities(activities, new Date());
+  const requested = (await searchParams).mes;
+  const month = requested && /^[0-9]{4}-(0[1-9]|1[012])$/.test(requested) ? requested : today.slice(0,7);
+  const harvests = activities.filter(a => a.activityType === "HARVEST" && a.scheduledFor.toISOString().startsWith(month + "-"));
 
   function activityList(list: NonNullable<typeof activities>) {
     return (
@@ -50,6 +54,7 @@ export default async function FarmAgendaPage() {
                 {date === today && <>Hoy {"·"} </>}
                 <time dateTime={date}>{dateFormatter.format(activity.scheduledFor)}</time>
               </p>
+              {activity.expectedQuantity && activity.expectedUnit && <p>Estimación de {amountLabel(activity.expectedQuantity.toString(),activity.expectedUnit)}</p>}
               {(activity.cropProduct || activity.notes) && (
                 <dl className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
                   {activity.cropProduct && (
@@ -89,6 +94,18 @@ export default async function FarmAgendaPage() {
         Volver a mi cuenta
       </Link>
       <h1 className="mt-3 text-3xl font-semibold">Mi agenda de labores</h1>
+      <section id="cosechas" className="mt-6 space-y-3 rounded-2xl bg-emerald-50 p-4">
+        <h2 className="text-xl font-bold">Calendario de cosechas</h2>
+        <form action="/mi-cuenta/agenda#cosechas" className="flex flex-wrap items-end gap-3">
+          <label className="min-w-0">Mes de cosecha<input className="block w-full rounded-xl bg-white p-3" type="month" name="mes" defaultValue={month} required /></label>
+          <button className="min-h-12 font-bold underline">Consultar mes</button>
+        </form>
+        {!harvests.length && <p>No hay cosechas programadas para este mes.</p>}
+        {harvests.map(a => <Link className="block rounded-xl bg-white p-3 wrap-anywhere" key={a.id} href={`/mi-cuenta/agenda/${a.id}/editar`}>
+          <strong>{dateFormatter.format(a.scheduledFor)}</strong> · {a.cropProduct || "Cosecha"}
+          {a.expectedQuantity && a.expectedUnit && " · " + amountLabel(a.expectedQuantity.toString(),a.expectedUnit)}
+        </Link>)}
+      </section>
       <a
         className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-emerald-800 px-5 py-3 font-semibold text-white"
         href="#agregar-labor"

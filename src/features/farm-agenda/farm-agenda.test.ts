@@ -65,6 +65,7 @@ describe("farm agenda validation", () => {
       data: {
         activityType: "SOWING",
         scheduledFor: "2026-11-20",
+        expectedQuantity: null, expectedUnit: null,
         cropProduct: null,
         notes: null,
       },
@@ -207,4 +208,19 @@ describe("farm agenda authorization", () => {
       data: { ...validInput, scheduledFor: new Date("2026-11-20T00:00:00.000Z") },
     })));
   });
+});
+
+it("keeps harvest estimates positive, unit-specific and separate from other tasks", () => {
+  const estimate = { ...validInput, activityType: "HARVEST", scheduledFor: "2028-02-29", expectedQuantity: "2,125", expectedUnit: "BULTO" };
+  const result = validateFarmActivityInput(estimate);
+  assert.ok(result.ok);
+  assert.equal(result.data.expectedQuantity, "2.125");
+  assert.equal(result.data.expectedUnit, "BULTO");
+  for (const invalid of [{ expectedQuantity: "0" }, { expectedQuantity: "1.0001" }, { expectedUnit: "BOX" }]) {
+    assert.equal(validateFarmActivityInput({ ...estimate, ...invalid }).ok, false);
+  }
+  const other = validateFarmActivityInput({ ...estimate, activityType: "SOWING" });
+  assert.ok(other.ok);
+  assert.equal(other.data.expectedQuantity, null);
+  assert.equal(other.data.expectedUnit, null);
 });

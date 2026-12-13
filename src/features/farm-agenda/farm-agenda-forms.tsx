@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_UNITS } from "../products/product-validation";
 import { useActionState, useRef, useState } from "react";
 import {
   createFarmActivity,
@@ -35,6 +36,7 @@ export function FarmActivityForm({
     activity ? updateFarmActivity : createFarmActivity,
     initialState,
   );
+  const [harvest, setHarvest] = useState(activity?.activityType === "HARVEST");
   const errors = state.fieldErrors ?? {};
 
   return (
@@ -50,6 +52,7 @@ export function FarmActivityForm({
           className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4"
           defaultValue={activity?.activityType ?? ""}
           key={activity?.activityType}
+          onChange={e => setHarvest(e.target.value === "HARVEST")}
           id="activityType"
           name="activityType"
           required
@@ -61,6 +64,18 @@ export function FarmActivityForm({
             </option>
           ))}
         </select>
+      {harvest && <fieldset className="grid gap-3 rounded-xl bg-emerald-50 p-3 sm:grid-cols-2">
+        <label>Cantidad esperada (opcional)
+          <input className="mt-1 w-full rounded-xl border bg-white p-3" name="expectedQuantity" inputMode="decimal" maxLength={13} defaultValue={activity?.expectedQuantity ?? ""} />
+        </label>
+        <label>Unidad de cosecha
+          <select className="mt-1 w-full rounded-xl border bg-white p-3" name="expectedUnit" defaultValue={activity?.expectedUnit ?? "KG"}>
+            {PRODUCT_UNITS.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
+          </select>
+        </label>
+        <p className="text-sm sm:col-span-2">Esta estimación no modifica las existencias.</p>
+        {errors.expectedQuantity && <p role="alert">{errors.expectedQuantity}</p>}
+      </fieldset>}
         {errors.activityType && (
           <p className="mt-1 text-sm text-red-800" id="activityType-error">
             {errors.activityType}

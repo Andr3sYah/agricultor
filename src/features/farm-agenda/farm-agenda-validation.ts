@@ -1,3 +1,5 @@
+import { parseProductQuantity, PRODUCT_UNITS } from "../products/product-validation";
+
 export const FARM_ACTIVITY_TYPES = [
   { value: "SOWING", label: "Siembra" },
   { value: "IRRIGATION", label: "Riego" },
@@ -13,6 +15,7 @@ export type FarmActivityField =
   | "activityType"
   | "scheduledFor"
   | "cropProduct"
+  | "expectedQuantity"
   | "notes";
 export type FarmActivityFieldErrors = Partial<
   Record<FarmActivityField, string>
@@ -23,6 +26,8 @@ export type FarmActivityInput = {
   scheduledFor: string;
   cropProduct: string | null;
   notes: string | null;
+  expectedQuantity?: string | null;
+  expectedUnit?: string | null;
 };
 
 export type FarmActivityValidation =
@@ -53,6 +58,12 @@ export function validateFarmActivityInput(
     (option) => option.value === activityType,
   );
 
+  const raw = activityType === "HARVEST" ? asString(input.expectedQuantity) : "";
+  const expectedQuantity = raw ? parseProductQuantity(raw) : null;
+  const expectedUnit = raw ? PRODUCT_UNITS.find(u => u.value === input.expectedUnit)?.value : null;
+  if (raw && (!expectedQuantity || !Number(expectedQuantity) || !expectedUnit)) {
+    errors.expectedQuantity = "Elige una unidad y escribe una cantidad positiva con hasta tres decimales.";
+  }
   if (!selectedType) {
     errors.activityType = "Elige un tipo de actividad.";
   }
@@ -75,6 +86,7 @@ export function validateFarmActivityInput(
     data: {
       activityType: selectedType.value,
       scheduledFor,
+      expectedQuantity, expectedUnit: expectedUnit ?? null,
       cropProduct: cropProduct || null,
       notes: notes || null,
     },

@@ -1,6 +1,7 @@
 import { parseProductPrice, parseProductQuantity, PRODUCT_UNITS } from "../products/product-validation";
 
 export type StockItem = {
+  minimum?: string;
   id: string;
   name: string;
   unit: string;

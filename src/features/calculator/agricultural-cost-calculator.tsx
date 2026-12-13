@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_UNITS } from "../products/product-validation";
 import { useState, type FormEvent } from "react";
 import {
   calculateAgriculturalCosts,
@@ -109,6 +110,8 @@ function ResultSummary({ result }: { result: CalculatorResult }) {
 }
 
 export function AgriculturalCostCalculator() {
+  const [unit, setUnit] = useState("KG");
+  const [base, setBase] = useState<{ values: CalculatorValues; result: CalculatorResult } | null>(null);
   const [values, setValues] = useState(initialValues);
   const [result, setResult] = useState<CalculatorResult | null>(null);
   const [errors, setErrors] = useState<
@@ -194,6 +197,7 @@ export function AgriculturalCostCalculator() {
     <form className="mt-6 space-y-8" noValidate onSubmit={handleSubmit}>
       <fieldset className="space-y-5">
         <legend className="text-lg font-semibold">Producción y venta</legend>
+        <label className="block">Unidad para ambos escenarios<select className="mt-2 block w-full rounded-xl border p-3" value={unit} disabled={!!base} onChange={e => setUnit(e.target.value)}>{PRODUCT_UNITS.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}</select></label>
         <p className="text-sm text-slate-700">
           Anota la cantidad cosechada y descuenta una pérdida estimada para
           calcular solo lo que podrías vender. Puedes dejar el precio pendiente.
@@ -240,6 +244,28 @@ export function AgriculturalCostCalculator() {
       </button>
 
       {result && <ResultSummary result={result} />}
+      {result && !base && <button type="button" className="min-h-12 font-bold underline" onClick={() => setBase({ values, result })}>Fijar escenario A y comparar</button>}
+      {base && <section className="space-y-3 rounded-2xl border p-4" aria-label="Comparación de escenarios">
+        <h2 className="text-xl font-bold">Comparación de escenarios</h2>
+        <p>Ajusta los campos de arriba para cambiar B. Ambos usan {PRODUCT_UNITS.find(u => u.value === unit)?.label.toLowerCase()}.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[base, { values, result }].map(({ values: v, result: r },i) => <div key={i} className="rounded-xl bg-emerald-50 p-3 wrap-anywhere">
+            <h3 className="font-bold">Escenario {i ? "B" : "A"}</h3>
+            <p>Producción {v.productionQuantity} · Merma {v.lossPercentage || "0"} %</p>
+            <p>Transporte {v.transport || "0"} COP</p>
+            <p>Precio {v.salePricePerUnit || "pendiente"}</p>
+            {r && <>
+              <p>Vendible {quantityFormatter.format(r.sellableQuantity)}</p>
+              <p>Costo unitario {copFormatter.format(r.unitCost)}</p>
+              <p>Equilibrio {copFormatter.format(r.breakEvenUnitPrice)}</p>
+              <p>Margen {r.marginPercent === null ? "pendiente" : percentFormatter.format(r.marginPercent) + "%"}</p>
+              <p>Ganancia {r.profit === null ? "pendiente" : copFormatter.format(r.profit)}</p>
+            </>}
+          </div>)}
+        </div>
+        {result?.profit != null && base.result.profit !== null && <p className="font-bold">Cambio en ganancia de A a B {copFormatter.format(result.profit - base.result.profit)}</p>}
+        <button type="button" className="min-h-11 underline" onClick={() => setBase(null)}>Terminar comparación</button>
+      </section>}
       {submitted && Object.keys(errors).length > 0 && (
         <p className="text-sm font-medium text-rose-800" role="status">
           Revisa los campos marcados para obtener el resultado.
