@@ -3,6 +3,12 @@
 Aplicación web en español para conectar el campo y el mercado, construida con
 Next.js App Router, TypeScript, Prisma y PostgreSQL (Neon).
 
+## Mi negocio
+
+Desde **Mi cuenta → Mi negocio**, el productor puede cotizar, consultar existencias bajas y descargar el QR de su perfil público. La cotización se pierde al recargar o salir. Para conservarla, usa la opción de imprimir y guarda un PDF. Cotizar no reserva productos ni registra una venta.
+
+Consulta el [plan de entregas y pruebas](docs/mi-negocio.md).
+
 ## Requisitos
 
 - Node.js compatible con Next.js 16 (verificado localmente con 20.20.2).

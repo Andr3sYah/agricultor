@@ -681,7 +681,7 @@ async function main(): Promise<void> {
       await expect(anonymousPage.getByLabel("Municipio")).toHaveValue("");
       await expect(anonymousPage.getByLabel("Ordenar por")).toHaveValue("");
       await expect(resetFilters).toHaveCount(0);
-      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos"]) {
+      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos", "/mi-cuenta/negocio"]) {
         await anonymousPage.goto(`${baseURL}${path}`);
         await expect(
           anonymousPage,
@@ -695,6 +695,11 @@ async function main(): Promise<void> {
       const producerPage = await producerContext.newPage();
       await producerPage.setViewportSize({ width: 320, height: 640 });
       await producerPage.goto(`${baseURL}/mi-cuenta`);
+      await producerPage.getByRole("link", { name: /Mi negocio/ }).click();
+      await expect(producerPage.getByRole("heading", { name: "Nueva cotización" })).toBeVisible();
+      await expect(producerPage.getByLabel("Agregar producto")).toBeDisabled();
+      await expect(producerPage.locator("canvas")).toHaveCount(0);
+      await producerPage.getByRole("link", { name: "Volver a mi cuenta" }).click();
       await producerPage.getByRole("link", { name: "Abrir conversor" }).click();
       await producerPage.setViewportSize({ width: 1024, height: 768 });
       const converterAmount = await producerPage.getByLabel("Cantidad", { exact: true }).boundingBox();
@@ -1026,6 +1031,51 @@ async function main(): Promise<void> {
       assert.equal(await publicCatalog.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await expect(publicCatalog.getByRole("link", { name: harvestName })).toBeVisible();
       const publicProfileUrl = publicCatalog.url();
+      const business = await producerContext.newPage();
+      await business.setViewportSize({ width: 320, height: 680 });
+      const ordersBefore = await database.order.count({ where: { producerId: producer.id } });
+      await business.goto(`${baseURL}/mi-cuenta/negocio`);
+      await expect(business.getByRole("link", { name: "Ver destino del QR" })).toHaveAttribute("href", new RegExp(new URL(publicProfileUrl).pathname + "$"));
+      const qrDownload = business.waitForEvent("download");
+      await business.getByRole("button", { name: "Descargar QR" }).click();
+      assert.equal((await qrDownload).suggestedFilename(), "mi-tienda-agricultor.png");
+      await business.getByLabel("Cantidad mínima").fill("3");
+      await expect(business.getByRole("link", { name: negotiableSaleName })).toBeVisible();
+      await expect(business.getByRole("link", { name: directSaleName })).toHaveCount(0);
+      const chooseProduct = business.getByLabel("Agregar producto");
+      await chooseProduct.selectOption(directSaleRecord.id);
+      await business.getByLabel("Cantidad", { exact: true }).fill("7");
+      await expect(business.getByRole("button", { name: "Preparar cotización" })).toBeDisabled();
+      await business.getByLabel("Cantidad", { exact: true }).fill("2");
+      await chooseProduct.selectOption(negotiableSale.id);
+      await expect(business.getByRole("button", { name: "Preparar cotización" })).toBeDisabled();
+      await business.getByPlaceholder("Precio acordado").last().fill("5000");
+      await business.getByLabel("Transporte (COP)").fill("2000");
+      await business.getByLabel("Descuento (COP)").fill("1000");
+      await business.getByLabel("Cliente (opcional)").fill("Tienda A & B");
+      await expect(business.getByText("Total $13.000 COP")).toBeVisible();
+      for (const width of [1280, 320]) {
+        await business.setViewportSize({ width, height: 680 });
+        assert.ok(await business.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "quote overflow " + width);
+      }
+      await business.getByRole("button", { name: "Preparar cotización" }).click();
+      const share = await business.getByRole("link", { name: "Compartir por WhatsApp" }).getAttribute("href");
+      assert.ok(share);
+      const message = new URL(share).searchParams.get("text")!;
+      assert.ok(message.includes("Tienda A & B") && message.includes("TOTAL $13.000 COP"));
+      assert.ok(!message.includes(producerEmail) && !message.includes("Finca privada") && !message.includes("Disponible"));
+      await business.emulateMedia({ media: "print" });
+      await expect(business.getByRole("heading", { name: "Existencias bajas" })).toHaveCount(0);
+      assert.ok((await business.pdf()).length > 1000);
+      await business.emulateMedia({ media: "screen" });
+      await business.getByRole("button", { name: "Editar cotización" }).click();
+      await business.getByRole("button", { name: "Quitar " + negotiableSaleName }).click();
+      await expect(business.getByText("Total $8.000 COP")).toBeVisible();
+      assert.equal(await database.order.count({ where: { producerId: producer.id } }), ordersBefore);
+      for (const original of [directSaleRecord, negotiableSale]) {
+        assert.deepEqual(await database.product.findUniqueOrThrow({ where: { id: original.id } }), original);
+      }
+      await business.close();
       await publicCatalog.goto(harvestCatalogUrl);
       await publicCatalog.getByLabel("Nombre del producto").fill(`pApA E2E ${suffix}`);
       await publicCatalog.getByLabel("Municipio").fill("");
@@ -1256,6 +1306,10 @@ async function main(): Promise<void> {
         releaseSignin();
       }
       await page.waitForURL(orderContextUrl);
+      const restricted = await context.newPage();
+      await restricted.goto(`${baseURL}/mi-cuenta/negocio`);
+      await expect(restricted).toHaveURL(`${baseURL}/mi-cuenta`);
+      await restricted.close();
       await page.getByRole("heading", { name: product.name }).waitFor();
       await page.getByText("Solicitud de compra", { exact: true }).waitFor();
       await expect(page.getByLabel("Cantidad que solicitas"))

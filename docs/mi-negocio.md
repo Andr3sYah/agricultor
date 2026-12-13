@@ -4,10 +4,10 @@ El productor debe poder cotizar en la finca, registrar una venta en la plaza y s
 
 ## 1. Herramientas de consulta sin migraciones
 
-- [ ] Abrir Mi negocio desde Mi cuenta. Solo el productor autenticado puede consultar sus datos. Conservar los accesos actuales.
-- [ ] Cotizar varios productos del inventario, incluidos los de precio a convenir. Permitir modificar cantidad y precio, agregar flete, descuento en pesos, destinatario opcional y vigencia. Mostrar unidades originales, subtotal por producto y total en COP. No asumir el peso de un bulto. Usar la hora de Colombia.
-- [ ] Ofrecer vista imprimible para guardar PDF y mensaje de WhatsApp revisable. Excluir inventario, contactos privados y datos de otros clientes. Advertir que la cotización no reserva existencias. La primera versión usa memoria de la pestaña y no genera facturas.
-- [ ] Mostrar existencias bajas por unidad con umbral elegido en pantalla. Generar un QR local de la tienda solo para perfiles públicos, sin enviar el enlace a un proveedor.
+- [x] Abrir Mi negocio desde Mi cuenta. Solo el productor autenticado puede consultar sus datos. Conservar los accesos actuales.
+- [x] Cotizar varios productos del inventario, incluidos los de precio a convenir. Permitir modificar cantidad y precio, agregar flete, descuento en pesos, destinatario opcional y vigencia. Mostrar unidades originales, subtotal por producto y total en COP. No asumir el peso de un bulto. Usar la hora de Colombia.
+- [x] Ofrecer vista imprimible para guardar PDF y mensaje de WhatsApp revisable. Excluir inventario, contactos privados y datos de otros clientes. Advertir que la cotización no reserva existencias. La primera versión usa memoria de la pestaña y no genera facturas.
+- [x] Mostrar existencias bajas por unidad con umbral elegido en pantalla. Generar un QR local de la tienda solo para perfiles públicos, sin enviar el enlace a un proveedor.
 - Comprobar en 320 y 1280 px. Tres bultos a $80.000, dos canastillas a $45.000, diez kilos a $2.500 y $20.000 de flete suman $375.000. Probar decimales, duplicados, descuentos excesivos, agotados, inventario vacío, privacidad y ausencia de cambios en pedidos y stock.
 
 ## 2. Registrar ventas externas y convertir cotizaciones
