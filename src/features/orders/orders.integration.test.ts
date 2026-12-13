@@ -1,3 +1,4 @@
+import { recordSale, voidSale, SaleError } from "../business/sale-service";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
@@ -143,6 +144,70 @@ describe(
         await database.$disconnect();
         await pool.end();
       }
+    });
+
+    async function saleFixture() {
+      const item = await database.product.create({ data: {
+        ownerId: producer.userId, name: "Papa", category: "OTHER", municipality: "Local",
+        unit: "KG", priceCOP: 1000, availableQuantity: "1", isPublished: true,
+      } });
+      const input = {
+        operation: randomUUID(), customer: "", channel: "Plaza", method: "Efectivo", date: "2025-01-01",
+        received: "1000", freight: "", discount: "",
+        lines: [{ item: { id: item.id, name: item.name, unit: item.unit, stock: "999", priceCOP: 1000 }, quantity: "1", price: "1000" }],
+      };
+      const read = () => database.product.findUniqueOrThrow({ where: { id: item.id } });
+      return { input, read, item };
+    }
+
+    it("replays one external sale, rejects altered retries and restores stock once", async () => {
+      const { input, read, item } = await saleFixture();
+      const sell = () => recordSale(database, producer.userId, input);
+      await assert.rejects(recordSale(database, buyerOne.userId, input), SaleError);
+      await assert.rejects(recordSale(database, producer.userId, { ...input, received: "1" }), SaleError);
+      const [id, retry] = await Promise.all([sell(), sell()]);
+      assert.equal(id, retry);
+      assert.equal(id, await sell());
+      await assert.rejects(recordSale(database, producer.userId, { ...input, customer: "otro" }), SaleError);
+      assert.equal((await read()).availableQuantity.toString(), "0");
+      const undo = () => voidSale(database, producer.userId, id);
+      await assert.rejects(voidSale(database, buyerOne.userId, id), SaleError);
+      await database.product.update({ where: { id: item.id }, data: { unit: "BULTO" } });
+      await assert.rejects(undo(), SaleError);
+      await database.product.update({ where: { id: item.id }, data: { unit: "KG" } });
+      const results = await Promise.allSettled([undo(), undo()]);
+      assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+      assert.equal((await read()).availableQuantity.toString(), "1");
+      await assert.rejects(sell(), SaleError);
+    });
+
+    it("prevents overselling and rejects the entire basket on shortage", async () => {
+      const a = await saleFixture();
+      const b = await saleFixture();
+      const sell = () => recordSale(database, producer.userId, { ...b.input, operation: randomUUID() });
+      const results = await Promise.allSettled([sell(), sell()]);
+      assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+      await assert.rejects(recordSale(database, producer.userId, {
+        ...a.input, lines: [...a.input.lines, ...b.input.lines], received: "2000",
+      }), SaleError);
+      assert.equal((await a.read()).availableQuantity.toString(), "1");
+      assert.equal((await b.read()).availableQuantity.toString(), "0");
+    });
+
+    it("lets only an order or an external sale take the final unit", async () => {
+      const { item, read, input } = await saleFixture();
+      const [order, sold] = await Promise.all([
+        requestOrderWithoutEmail(buyerOne, { productId: item.id, quantity: "1", expectedUnit: "KG",
+          expectedPriceCOP: "1000", idempotencyKey: newIdempotencyKey() }),
+        recordSale(database, producer.userId, input).then(() => true, error => {
+          assert.ok(error instanceof SaleError);
+          return false;
+        }),
+      ]);
+      assert.notEqual(order.ok, sold);
+      const stock = await read();
+      assert.equal(stock.availableQuantity.toString(), "0");
+      assert.equal(stock.reservedQuantity.toString(), order.ok ? "1" : "0");
     });
 
     it("records the price date independently of stock and publication", async () => {

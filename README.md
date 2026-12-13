@@ -7,6 +7,10 @@ Next.js App Router, TypeScript, Prisma y PostgreSQL (Neon).
 
 Desde **Mi cuenta → Mi negocio**, el productor puede cotizar, consultar existencias bajas y descargar el QR de su perfil público. La cotización se pierde al recargar o salir. Para conservarla, usa la opción de imprimir y guarda un PDF. Cotizar no reserva productos ni registra una venta.
 
+Para una venta externa de contado, prepara una cotización y elige **Convertir en venta**. Confirma el pago completo para descontar existencias. Los pedidos de Agricultor ya tienen su propia reserva. Evita registrarlos de nuevo. El historial permite anular una venta y devolver las cantidades al inventario. El reintegro del dinero se gestiona por separado.
+
+Antes de desplegar ventas externas, aplica `20261213180000_external_sales` mediante el flujo de migración descrito abajo. Crea dos tablas nuevas y conserva los productos y pedidos existentes.
+
 Consulta el [plan de entregas y pruebas](docs/mi-negocio.md).
 
 ## Requisitos

@@ -681,7 +681,7 @@ async function main(): Promise<void> {
       await expect(anonymousPage.getByLabel("Municipio")).toHaveValue("");
       await expect(anonymousPage.getByLabel("Ordenar por")).toHaveValue("");
       await expect(resetFilters).toHaveCount(0);
-      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos", "/mi-cuenta/negocio"]) {
+      for (const path of ["/mi-cuenta", "/mi-cuenta/pedidos", "/mi-cuenta/negocio", "/mi-cuenta/negocio/ventas"]) {
         await anonymousPage.goto(`${baseURL}${path}`);
         await expect(
           anonymousPage,
@@ -1075,6 +1075,24 @@ async function main(): Promise<void> {
       for (const original of [directSaleRecord, negotiableSale]) {
         assert.deepEqual(await database.product.findUniqueOrThrow({ where: { id: original.id } }), original);
       }
+      await business.getByRole("button", { name: "Preparar cotización" }).click();
+      await business.getByRole("button", { name: "Convertir en venta" }).click();
+      await business.getByLabel("Canal de venta").selectOption("WhatsApp");
+      await business.getByLabel("Medio de pago").selectOption("Transferencia");
+      await business.getByLabel(/Recibí/).check();
+      assert.ok(await business.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile sale overflow");
+      await business.getByRole("button", { name: "Confirmar venta" }).click();
+      await expect(business.getByText(/Venta registrada/)).toBeVisible();
+      const readStock = async () => (await database.product.findUniqueOrThrow({ where: { id: directSaleRecord.id } })).availableQuantity.toString();
+      assert.equal(await readStock(), "4");
+      await business.getByRole("link", { name: "Historial de ventas externas" }).click();
+      await expect(business.getByText(/WhatsApp · Transferencia/)).toBeVisible();
+      await expect(business.getByRole("heading", { name: /Tienda A & B/ })).toBeVisible();
+      business.once("dialog", dialog => dialog.accept());
+      await business.getByRole("button", { name: "Anular venta" }).click();
+      await expect(business.getByText(/Venta anulada/)).toBeVisible();
+      assert.equal(await readStock(), "6");
+      assert.equal(await database.order.count({ where: { producerId: producer.id } }), ordersBefore);
       await business.close();
       await publicCatalog.goto(harvestCatalogUrl);
       await publicCatalog.getByLabel("Nombre del producto").fill(`pApA E2E ${suffix}`);
