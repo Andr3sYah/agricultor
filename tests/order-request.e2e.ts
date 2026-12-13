@@ -778,6 +778,7 @@ async function main(): Promise<void> {
         `${baseURL}/mi-cuenta/perfil-vendedor?returnTo=%2Fmi-cuenta%2Fproductos%3Fintent%3Dsell`,
       );
       await producerPage.getByLabel("Nombre del vendedor o negocio").fill("Distribución de prueba");
+      await producerPage.getByLabel("Título del perfil").fill("Cosechas de Antioquia");
       await producerPage.getByRole("combobox", { name: "Departamento", exact: true }).selectOption("Antioquia");
       await producerPage.getByRole("combobox", { name: "Municipio", exact: true }).selectOption(municipality);
       await producerPage.getByLabel("Teléfono de contacto").fill("3001234567");
@@ -875,6 +876,9 @@ async function main(): Promise<void> {
       const directSaleName = `Venta directa E2E ${suffix}`;
       const directSaleMunicipality = municipality;
       await cropName.fill(directSaleName);
+      await producerPage.getByLabel("Descripción breve").fill("Papa recién cosechada");
+      await producerPage.getByRole("button", { name: "Marcar como agotado", exact: true }).first().click();
+      await expect(cropQuantity).toHaveValue("0");
       await cropCategory.selectOption("TUBERS");
       await cropQuantity.fill("6");
       await cropUnit.selectOption("KG");
@@ -974,11 +978,15 @@ async function main(): Promise<void> {
         true,
         "The offer cards should fit a 320px viewport without horizontal scrolling.",
       );
+      await expect(directSaleCard.getByRole("link", { name: /Ir al perfil del vendedor/ })).toBeVisible();
       const directSaleLink = directSaleCard.getByRole("link", { name: directSaleName, exact: true });
       const directSaleHref = await directSaleLink.getAttribute("href");
       assert.ok(directSaleHref);
       await directSaleLink.click();
       await expect(publicCatalog).toHaveURL(new URL(directSaleHref, baseURL).href);
+      await expect(publicCatalog.getByText("Papa recién cosechada")).toBeVisible();
+      const chat = await publicCatalog.getByRole("link", { name: "Contactar al vendedor por WhatsApp" }).getAttribute("href");
+      assert.ok(chat && new URL(chat).searchParams.get("text")?.includes(directSaleName));
       const directSaleDetail = publicCatalog.getByRole("article").filter({
         has: publicCatalog.getByRole("heading", { name: directSaleName, exact: true }),
       });
@@ -1002,6 +1010,8 @@ async function main(): Promise<void> {
       await publicCatalog.getByRole("link", { name: "Ver perfil de Distribución de prueba" }).click();
       await expect(publicCatalog.getByRole("heading", { name: "Distribución de prueba" })).toBeVisible();
       await expect(publicCatalog.getByText("Distribuimos papa y hortalizas.")).toBeVisible();
+      await expect(publicCatalog.getByText("Cosechas de Antioquia")).toBeVisible();
+      await expect(publicCatalog.getByText(/Ubicación aproximada/)).toHaveCount(0);
       await expect(publicCatalog.getByRole("link", { name: harvestName })).toBeVisible();
       const publicProfileUrl = publicCatalog.url();
       await publicCatalog.goto(harvestCatalogUrl);

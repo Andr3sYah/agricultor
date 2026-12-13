@@ -70,7 +70,7 @@ const getPublicProduct = cache(async (productId: string) => {
       reservedQuantity: true,
       unit: true,
       priceCOP: true,
-      photoUrl: true,
+      photoUrl: true, photoTwo: true, photoThree: true, description: true,
       pricingType: true,
       municipality: true,
     },
@@ -88,7 +88,7 @@ const getPublicProduct = cache(async (productId: string) => {
         isPublished: true,
       },
     ])[0];
-  return publicProduct ? { ...publicProduct, ownerId: product.ownerId } : null;
+  return publicProduct ? { ...publicProduct, description: product.description, photoTwo: product.photoTwo, photoThree: product.photoThree, ownerId: product.ownerId } : null;
 });
 
 type PublicProductPageProps = {
@@ -190,12 +190,19 @@ export default async function PublicProductPage({
           Producto publicado
         </p>
         <h1 className="mt-4 text-3xl font-semibold">{product.name}</h1>
+        {product.description && <p className="my-4 whitespace-pre-wrap wrap-anywhere">{product.description}</p>}
         <ProductPhoto
           category={category}
           photoUrl={product.photoUrl}
           productName={product.name}
           size="detail"
         />
+        {[product.photoTwo, product.photoThree].map((url, index) => url && (
+          <details key={url} className="mt-2">
+            <summary className="cursor-pointer py-3 font-semibold text-primary">Ver foto {index + 2}</summary>
+            <ProductPhoto category={category} productName={product.name} photoUrl={url} size="detail" />
+          </details>
+        ))}
         {seller?.published && (
           <Link className="mt-2 inline-flex min-h-11 items-center break-words font-semibold text-emerald-900 underline" href={getSellerProfileHref(seller.id)}>
             Ver perfil de {seller.name}
@@ -204,7 +211,7 @@ export default async function PublicProductPage({
         {seller && (
           <SellerPublicContact
             negotiating={product.pricingType === "NEGOTIABLE"}
-            profile={seller}
+            profile={seller} product={product}
           />
         )}
         <dl className="mt-6 grid gap-4 text-slate-700 sm:grid-cols-2">

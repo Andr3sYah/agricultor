@@ -15,6 +15,7 @@ export const PRODUCT_UNITS = [
 ] as const;
 
 export type ProductField =
+  | "description"
   | "name"
   | "category"
   | "availableQuantity"
@@ -26,6 +27,7 @@ export type ProductField =
 export type ProductFieldErrors = Partial<Record<ProductField, string>>;
 
 export type ProductInput = {
+  description?: string;
   name: string;
   category: (typeof PRODUCT_CATEGORIES)[number]["value"];
   availableQuantity: string;
@@ -68,6 +70,8 @@ export function validateProductInput(
   input: Record<string, unknown>,
 ): ProductValidation {
   const errors: ProductFieldErrors = {};
+  const description = asString(input.description);
+  if (description.length > 350 || description.includes("\0")) errors.description = "Usa hasta 350 caracteres válidos.";
   const name = asString(input.name);
   const category = asString(input.category);
   const quantity = parseProductQuantity(input.availableQuantity);
@@ -123,6 +127,7 @@ export function validateProductInput(
   return {
     ok: true,
     data: {
+      ...(description && { description }),
       name,
       category: categoryOption.value,
       availableQuantity: quantity,

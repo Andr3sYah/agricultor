@@ -24,10 +24,10 @@ export default async function Home() {
               Del campo colombiano
             </p>
             <h1 id="welcome-title" className="mt-5 max-w-2xl text-balance font-serif text-[clamp(2.7rem,6vw,5.2rem)] leading-[0.98] font-bold tracking-[-0.045em]">
-              El campo, más cerca.
+              De la finca <span className="text-primary">a tu mesa.</span>
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-foreground/80 sm:text-xl">
-              Encuentra productos del campo colombiano, compara precios y consulta cantidades sin registrarte.
+              Encuentra productos del campo colombiano, compara precios y consulta cantidades sin registrarte. Habla directamente con quienes cultivan tus alimentos.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link

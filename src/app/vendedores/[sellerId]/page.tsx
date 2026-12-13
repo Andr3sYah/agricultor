@@ -1,3 +1,4 @@
+import { ProductPhoto } from "@/features/catalog/product-photo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicProductHref } from "@/features/catalog/public-products";
@@ -21,7 +22,8 @@ export default async function PublicSellerProfile({ params }: { params: Promise<
     },
     select: {
       name: true,
-      description: true,
+      description: true, title: true, avatar: true,
+      showProfileLocation: true,
       department: true,
       municipality: true,
       neighborhood: true,
@@ -62,19 +64,18 @@ export default async function PublicSellerProfile({ params }: { params: Promise<
       ],
     },
     orderBy: [{ name: "asc" }, { id: "asc" }],
-    select: { id: true, name: true },
+    select: { id: true, name: true, photoUrl: true, category: true, unit: true, availableQuantity: true, priceCOP: true },
   });
 
   return (
     <main className="mx-auto w-full max-w-2xl space-y-5 px-4 py-8">
       <Link className="inline-flex min-h-11 items-center font-semibold text-emerald-900 underline" href="/catalogo">Volver al catálogo</Link>
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <section className="campo space-y-3 rounded-3xl p-6">
+        {profile.avatar && <ProductPhoto category="Perfil" productName={profile.name} photoUrl={profile.avatar} />}
+        {profile.title && <p className="font-bold text-primary wrap-anywhere">{profile.title}</p>}
         <h1 className="text-3xl font-semibold wrap-anywhere">{profile.name}</h1>
-        <p className="font-medium wrap-anywhere">
-          {profile.municipality}{profile.department ? `, ${profile.department}` : ""}
-        </p>
         <p className="whitespace-pre-wrap wrap-anywhere">{profile.description}</p>
-        <SellerPublicContact profile={profile} />
+        <SellerPublicContact profile={profile} showLocation={profile.showProfileLocation} />
         {ratings && (
           <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
             {ratings._avg.rating === null ? "Todavía no hay calificaciones de pedidos recibidos." : (
@@ -88,7 +89,12 @@ export default async function PublicSellerProfile({ params }: { params: Promise<
         {offers.length === 0 ? <p className="mt-2">Este vendedor no tiene ofertas disponibles.</p> : (
           <ul className="mt-2 divide-y divide-slate-200 rounded-xl bg-white px-4">
             {offers.map((offer) => (
-              <li key={offer.id}><Link className="flex min-h-11 items-center py-2 font-semibold text-emerald-900 underline wrap-anywhere" href={getPublicProductHref(offer.id)}>{offer.name}</Link></li>
+              <li key={offer.id}><Link className="flex min-h-11 items-center gap-3 py-3 font-semibold text-emerald-900 underline wrap-anywhere" href={getPublicProductHref(offer.id)}>
+                <ProductPhoto category={offer.category} productName={offer.name} photoUrl={offer.photoUrl} />
+                <span>{offer.name}<span className="block text-sm font-normal">
+                  {offer.availableQuantity.gt(0) ? `${offer.availableQuantity} × ${offer.unit.toLowerCase()}` : "En reserva"}
+                  {" · "}{offer.priceCOP ? `$${offer.priceCOP.toLocaleString("es-CO")} por ${offer.unit.toLowerCase()}` : "Precio a convenir"}
+                </span></span></Link></li>
             ))}
           </ul>
         )}

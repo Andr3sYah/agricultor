@@ -167,3 +167,22 @@ describe("importador de archivos SIPSA con fixtures sintéticos", () => {
     );
   });
 });
+
+it("incluye variedades de otras hojas visibles y evita duplicados entre hojas", async () => {
+  const book = new ExcelJS.Workbook();
+  for (const name of ["Plaza", "Tubérculos", "Borrador"]) {
+    const sheet = book.addWorksheet(name);
+    if (name === "Borrador") sheet.state = "hidden";
+    sheet.addRows([
+      ["Viernes 27 de noviembre de 2026"],
+      ["Precio $/Kg", "Medellín, CMA", null],
+      ["", "Precio", "Var %"],
+      ["Yuca", 1800, 0],
+    ]);
+    if (name === "Tubérculos") sheet.addRow(["Papa Capira", 2100, 0]);
+    if (name === "Borrador") sheet.addRow(["No publicar", 1200, 0]);
+  }
+  const parsed = await parseSipsaWorkbook(Buffer.from(await book.xlsx.writeBuffer()), sourceUrl, now);
+  assert.deepEqual(parsed.accepted.map(row => row.productName), ["Yuca", "Papa Capira"]);
+  assert.equal(parsed.duplicates, 1);
+});

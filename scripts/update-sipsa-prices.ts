@@ -36,6 +36,12 @@ async function main() {
       fuente: "DANE - SIPSA",
       url: annex.url,
       observacionesValidas: parsed.accepted.length,
+      productosYVariedades: new Set(parsed.accepted.map(row => JSON.stringify([row.productName, row.variety]))).size,
+      mercados: new Set(parsed.accepted.map(row => row.market)).size,
+      observacionesPapaCapira: parsed.accepted.filter(row => {
+        const label = [row.productName, row.variety, row.presentation].join(" ");
+        return /\bpapa\b/i.test(label) && /\bcapira\b/i.test(label);
+      }).length,
       rechazadas: parsed.rejected,
     }, null, 2));
     return;

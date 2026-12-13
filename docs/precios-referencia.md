@@ -225,3 +225,21 @@ que ordena los filtros de producto y mercado junto con las claves de la última
 observación. Como las migraciones no se aplican automáticamente en Vercel, se
 debe usar el flujo de release aprobado antes de desplegar código que consulte
 esta tabla.
+
+## Comprobar la cobertura de una variedad
+
+En GitHub Actions abre **Actualizar precios SIPSA** y ejecuta el flujo con
+`dry_run` activado. El informe incluye la fecha, la URL del anexo, el total de
+productos y variedades, los mercados y el número de observaciones de papa
+capira. Este último contador solo describe el anexo consultado. El proceso
+reconoce hojas visibles compatibles, descarta duplicados y se detiene si
+dos hojas difieren en el precio de la misma observación.
+
+La búsqueda de «papa capira» requiere ambas palabras y permite que aparezcan
+en columnas distintas. Si faltan datos se puede ampliar la búsqueda a «papa».
+Las otras variedades se muestran con su nombre original.
+
+La mediana se ofrece cuando todos los resultados caben en una página,
+corresponden al mismo producto, variedad, presentación, unidad y fecha reciente,
+y al menos dos mercados publican precios individuales. Los rangos se excluyen
+del cálculo. Un precio por kilogramo no determina el de un bulto de peso desconocido.

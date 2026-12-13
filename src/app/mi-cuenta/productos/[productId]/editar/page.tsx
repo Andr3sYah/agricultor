@@ -73,6 +73,9 @@ export default async function EditProductPage({
             pricingType: product.pricingType,
             priceCOP: product.priceCOP?.toString() ?? "",
             municipality: product.municipality,
+            description: product.description,
+            photoTwo: product.photoTwo,
+            photoThree: product.photoThree,
             photoUrl: product.photoUrl,
             isPublished: product.isPublished,
           }}

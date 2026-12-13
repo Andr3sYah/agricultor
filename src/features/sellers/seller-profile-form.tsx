@@ -166,6 +166,13 @@ export function SellerProfileForm({
         <input className="size-5" defaultChecked={profile?.published} name="published" type="checkbox" />
         Mostrar mi perfil en el catálogo
       </label>
+      <label className="flex min-h-11 items-center gap-3">
+        <input className="size-5" type="checkbox" defaultChecked={profile?.showProfileLocation ?? false} name="showProfileLocation" />
+        Mostrar ubicación en mi perfil. Las ofertas siempre indican el municipio.
+      </label>
+      <label className="block font-medium">Título del perfil (opcional)
+        <input className={fieldClass} name="title" maxLength={80} defaultValue={profile?.title ?? ""} placeholder="Productores de papa del altiplano" />
+      </label>
       <details className="rounded-lg border border-slate-200 p-3">
         <summary className="min-h-11 cursor-pointer font-semibold">
           Más opciones del perfil

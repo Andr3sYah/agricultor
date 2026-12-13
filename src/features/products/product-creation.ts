@@ -57,6 +57,7 @@ export async function createProducerProduct(
         data: {
           ownerId: actor.userId,
           name: input.name,
+          description: input.description,
           category: input.category,
           availableQuantity: new Prisma.Decimal(input.availableQuantity),
           unit: input.unit,

@@ -71,10 +71,18 @@ de solicitud no revela si el correo tiene una cuenta.
 
 `META_WEBHOOK_VERIFY_TOKEN` se usa para la verificación inicial del webhook de
 Meta. `META_APP_ID`, `META_APP_SECRET` y `META_GRAPH_API_VERSION` todavía no
-son consumidas por el código. La foto de producto es opcional: después de
-publicar una oferta, el vendedor puede subir una imagen JPG, PNG o WebP de hasta
-5 MB a Cloudinary. La carga firmada ocurre solo en el servidor; el catálogo
-guarda la URL segura de Cloudinary y la muestra en un marco contenido. Para
+son consumidas por el código. Antes de desplegar esta versión, aplica
+`npx prisma migrate deploy` para incorporar los campos de galería y perfil.
+
+Define `APP_URL` con el origen público completo, incluido https, para incluir
+el enlace del producto en WhatsApp. En Vercel se usa el dominio del proyecto
+si no se define. El comprador revisa y envía el mensaje.
+
+Después de publicar, el vendedor puede subir una portada y dos fotos adicionales
+por oferta y una foto para su perfil público. Se acepta JPG, PNG o WebP de hasta
+5 MB por archivo. El navegador intenta reducir cada imagen antes de enviarla.
+Cloudinary reemplaza el archivo del mismo espacio y el catálogo solo pide
+la portada. La carga se firma en el servidor. Para
 habilitarla, configura `CLOUDINARY_URL` o las tres variables servidoras
 `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`.
 Nunca uses prefijos `NEXT_PUBLIC_` para estas credenciales. Si faltan, se

@@ -171,6 +171,7 @@ function isCloudinaryPhotoUrl(value: unknown, cloudName: string): value is strin
 
 export async function uploadProductPhotoToCloudinary(input: {
   productId: string;
+  slot?: "main" | "photoTwo" | "photoThree" | "avatar";
   file: File;
   credentials: CloudinaryCredentials;
   fetcher?: typeof fetch;
@@ -185,11 +186,11 @@ export async function uploadProductPhotoToCloudinary(input: {
   }
 
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const folder = `products/${input.productId}`;
+  const folder = input.slot === "avatar" ? `sellers/${input.productId}` : `products/${input.productId}`;
   const parameters = {
     folder,
     overwrite: "true",
-    public_id: "main",
+    public_id: input.slot ?? "main",
     timestamp,
   };
   const formData = new FormData();
@@ -197,7 +198,7 @@ export async function uploadProductPhotoToCloudinary(input: {
   formData.set("api_key", input.credentials.apiKey);
   formData.set("folder", folder);
   formData.set("overwrite", "true");
-  formData.set("public_id", "main");
+  formData.set("public_id", parameters.public_id);
   formData.set("timestamp", timestamp);
   formData.set(
     "signature",

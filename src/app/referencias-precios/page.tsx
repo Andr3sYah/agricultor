@@ -1,3 +1,4 @@
+import { marketMedian, formatSipsaPrice } from "@/features/sipsa/sipsa-prices";
 import Link from "next/link";
 import {
   getSipsaReferenceOptions,
@@ -65,6 +66,7 @@ export default async function SipsaReferencesPage({
     getSipsaReferenceOptions(),
     listSipsaReferences({ filters, page: requestedPage }),
   ]);
+  const median = product && result.totalPages === 1 ? marketMedian(result.rows) : null;
   const queryForPage = (page: number) => {
     const query = new URLSearchParams();
     if (product) query.set("producto", product);
@@ -219,6 +221,9 @@ export default async function SipsaReferencesPage({
         </div>
         {result.rows.length ? (
           <>
+            {median && <p className="rounded-xl bg-surface-accent p-4 text-primary">
+              Mediana de {median.count} mercados para {result.rows[0].productName} · <strong>{formatSipsaPrice({ ...median, minPriceCOP: null, maxPriceCOP: null })} por {median.unit}</strong>. Solo incluye precios individuales recientes del mismo día.
+            </p>}
             <SipsaPriceTable rows={result.rows} />
             {result.totalPages > 1 && (
               <nav aria-label="Paginación de precios" className="flex justify-between">
@@ -249,7 +254,10 @@ export default async function SipsaReferencesPage({
         ) : (
           <p className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-700">
             No encontramos observaciones para estos filtros. SIPSA puede omitir
-            días sin publicación; prueba otro mercado, producto o fecha.
+            días sin publicación. Prueba otro mercado, producto o fecha.
+            {product.includes(" ") && <Link className="block py-3 font-bold text-primary underline" href={`/referencias-precios?producto=${encodeURIComponent(product.split(" ")[0])}`}>
+              Consultar otras variedades de {product.split(" ")[0]} en todos los mercados
+            </Link>}
           </p>
         )}
       </section>
@@ -258,9 +266,7 @@ export default async function SipsaReferencesPage({
         <h2 className="text-lg font-semibold" id="source-title">Fuente y contexto</h2>
         <p className="mt-2 text-sm text-slate-700">
           El DANE publica boletines diarios SIPSA, aunque su calendario indica
-          que algunos sábados, domingos y festivos no hay publicación. Agricultor
-          no se sincroniza automáticamente: un operador importa manualmente las
-          observaciones autorizadas. La fecha mostrada es la fecha observada y
+          que algunos sábados, domingos y festivos no hay publicación. La actualización está programada de lunes a viernes y depende de la disponibilidad del anexo oficial. La fecha mostrada es la fecha observada y
           los datos de más de 48 horas se marcan como antiguos.
         </p>
         <a

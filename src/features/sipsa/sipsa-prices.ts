@@ -40,3 +40,23 @@ export function formatSipsaDate(date: Date): string {
     timeZone: "UTC",
   }).format(date);
 }
+
+// Solo compara precios puntuales de una misma presentación y fecha.
+export function marketMedian(rows: Array<SipsaPriceAmount & {
+  productName: string;
+  variety: string | null;
+  presentation: string | null;
+  unit: string;
+  observedAt: Date;
+}>, now = new Date()) {
+  const first = rows[0];
+  if (!first || getSipsaPriceFreshness(first.observedAt, now) !== "reciente") return null;
+  if (rows.some(row => row.productName !== first.productName ||
+    row.variety !== first.variety || row.presentation !== first.presentation ||
+    row.unit !== first.unit || row.observedAt.getTime() !== first.observedAt.getTime())) return null;
+  const prices = rows.flatMap(row => row.priceCOP === null ? [] : [row.priceCOP]).sort((a,b) => a-b);
+  if (prices.length < 2) return null;
+  const middle = Math.floor(prices.length / 2);
+  const priceCOP = (prices[middle] + prices[Math.floor((prices.length - 1) / 2)]) / 2;
+  return { priceCOP, count: prices.length, unit: first.unit };
+}

@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { SipsaPriceTable } from "./sipsa-price-table";
 import {
   formatSipsaPrice,
+  marketMedian,
   getSipsaPriceFreshness,
 } from "./sipsa-prices";
 
@@ -67,4 +68,13 @@ describe("referencias de precios SIPSA", () => {
     assert.match(markup, /DANE - SIPSA/);
     assert.match(markup, /Reciente/);
   });
+});
+
+it("calcula una mediana reciente sin mezclar variedades, unidades ni fechas", () => {
+  const row = { productName: "Papa", variety: "Capira", unit: "kg", presentation: null,
+    priceCOP: 1200, minPriceCOP: null, maxPriceCOP: null, observedAt: now };
+  assert.equal(marketMedian([row, { ...row, priceCOP: 1800 }], now)?.priceCOP, 1500);
+  for (const change of [{ unit: "bulto" }, { variety: "Criolla" }, { observedAt: new Date(0) }]) {
+    assert.equal(marketMedian([row, { ...row, ...change }], now), null);
+  }
 });

@@ -21,8 +21,8 @@ function escapeLike(value: string): string {
 
 export function buildSipsaReferenceWhere(filters: SipsaReferenceFilters): Prisma.Sql {
   const conditions: Prisma.Sql[] = [];
-  if (filters.product) {
-    const search = `%${escapeLike(filters.product)}%`;
+  for (const term of filters.product.trim().split(/\s+/).filter(Boolean)) {
+    const search = `%${escapeLike(term)}%`;
     conditions.push(
       Prisma.sql`(
         "productName" ILIKE ${search} ESCAPE '\\'
@@ -78,7 +78,7 @@ function latestCte(where: Prisma.Sql): Prisma.Sql {
 export async function getSipsaReferenceOptions() {
   const [products, markets] = await Promise.all([
     prisma.$queryRaw<Array<{ productName: string }>>`
-      SELECT DISTINCT "productName"
+      SELECT DISTINCT concat_ws(' ', "productName", nullif("variety", '')) AS "productName"
       FROM "SipsaPriceReference"
       ORDER BY "productName"
       LIMIT 2000

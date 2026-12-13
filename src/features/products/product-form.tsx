@@ -9,6 +9,9 @@ import { PRODUCT_CATEGORIES, PRODUCT_UNITS } from "./product-validation";
 
 export type ProductFormValues = {
   id?: string;
+  description?: string | null;
+  photoTwo?: string | null;
+  photoThree?: string | null;
   name: string;
   category: string;
   availableQuantity: string;
@@ -47,6 +50,7 @@ export function ProductForm({
   const [selectedPricingType, setSelectedPricingType] = useState(
     product?.pricingType ?? "FIXED",
   );
+  const [searchName, setSearchName] = useState<string>();
   const editing = Boolean(product);
   const values = state.values ?? product;
   const pricingType = selectedPricingType;
@@ -74,9 +78,10 @@ export function ProductForm({
         const input = form.elements.namedItem(field);
         if (
           input instanceof HTMLInputElement ||
-          input instanceof HTMLSelectElement
+          input instanceof HTMLTextAreaElement || input instanceof HTMLSelectElement
         ) {
           input.value = value;
+          if (field === "name") input.dispatchEvent(new Event("input", { bubbles: true }));
         }
       }
     }
@@ -113,7 +118,7 @@ export function ProductForm({
           aria-invalid={Boolean(state.fieldErrors?.name)}
           className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3"
           defaultValue={values?.name ?? ""}
-          id="name"
+          id="name" onInput={event => setSearchName(event.currentTarget.value)}
           maxLength={100}
           minLength={2}
           name="name"
@@ -124,6 +129,13 @@ export function ProductForm({
             {state.fieldErrors.name}
           </p>
         )}
+      </div>
+      <div>
+        <label className="block text-sm font-medium">Descripción breve (opcional)
+          <textarea className="mt-2 w-full rounded-xl border border-border p-3" name="description" maxLength={350}
+            placeholder="Variedad, cosecha, peso por bulto o forma de entrega" defaultValue={values?.description ?? ""} />
+        </label>
+        {state.fieldErrors?.description && <p role="alert">{state.fieldErrors.description}</p>}
       </div>
       <div>
         <label className="block text-sm font-medium" htmlFor="category">
@@ -173,7 +185,16 @@ export function ProductForm({
           type="text"
         />
         <p className="mt-1 text-sm text-slate-600" id="quantity-hint">
-          Por ejemplo, 12,5 si tienes doce kilos y medio.
+          Para vender 6 bultos, escribe 6 y elige Bulto como unidad.
+          <button type="button" className="block min-h-11 font-bold text-primary underline" onClick={() => {
+            const input = formRef.current?.querySelector<HTMLInputElement>("#availableQuantity");
+            if (input) {
+              input.value = "0";
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+              input.focus();
+            }
+          }}>Marcar como agotado</button>
+          Con cero existencias la oferta queda fuera del catálogo cuando no hay reservas.
         </p>
         {state.fieldErrors?.availableQuantity && (
           <p className="mt-1 text-sm text-red-800" id="quantity-error">
@@ -271,9 +292,9 @@ export function ProductForm({
             <label className="block text-sm font-medium" htmlFor="priceCOP">
               Precio en pesos por unidad (COP)
             </label>
-            <Link
+            <Link prefetch={false} target="_blank" rel="noreferrer"
               className="text-sm font-semibold text-emerald-900 underline underline-offset-2"
-              href={`/referencias-precios?producto=${encodeURIComponent(product?.name ?? values?.name ?? "")}`}
+              href={`/referencias-precios?producto=${encodeURIComponent(searchName ?? values?.name ?? "")}`}
             >
               Consultar precio de referencia
             </Link>
@@ -421,7 +442,7 @@ export function ProductForm({
             product.category
           }
           photoUploadEnabled={product.isPublished ?? false}
-          photoUrl={product.photoUrl}
+          photoUrl={product.photoUrl} photoTwo={product.photoTwo} photoThree={product.photoThree}
           productId={product.id}
           productName={product.name}
         />
