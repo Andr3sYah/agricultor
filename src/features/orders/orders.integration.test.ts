@@ -1,3 +1,4 @@
+import { cashCsv, cashReport, period } from "../business/cash";
 import { applyPayment, recordSale, voidSale, SaleError } from "../business/sale-service";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -159,6 +160,44 @@ describe(
       const read = () => database.product.findUniqueOrThrow({ where: { id: item.id } });
       return { input, read, item };
     }
+
+    it("reconciles Bogotá month boundaries, freight, discounts, unpaid orders and later receipts", async () => {
+      const ownerId = producer.userId;
+      const { input } = await saleFixture();
+      const client = await database.businessCustomer.create({ data: { ownerId, name: "Local" } });
+      const saleId = await recordSale(database, ownerId, {
+        ...input, date: "2024-01-31", received: "200", freight: "300", discount: "100", customerId: client.id,
+      });
+      const first = new Date("2024-02-01T04:59:59.999Z");
+      const next = new Date("2024-02-01T05:00:00Z");
+      const paymentId = await applyPayment(database, ownerId, { saleId, reference: randomUUID(), method: "Efectivo", amount: "400" });
+      await database.salePayment.update({ where: { id: paymentId }, data: { createdAt: next } });
+      const order = { buyerId: buyerOne.userId, producerId: ownerId, productName: "Papa", unit: "BULTO", requestedQuantity: "2", priceCOP: 1000 };
+      await database.order.create({ data: { ...order, status: "ACCEPTED", decidedAt: first,
+        deliveryDetails: { create: { method: "SHIPPING", when: "Hoy", place: "Local", costCOP: 500 } },
+        paymentReceipt: { create: { method: "TRANSFER", amountCOP: BigInt(2500), confirmedAt: next } },
+      } });
+      await database.order.create({ data: { ...order, status: "PENDING", createdAt: first } });
+      const entry = { ownerId, day: new Date("2024-01-31"), category: '=SUM(1;2)', amount: BigInt(300), income: false };
+      await database.cashEntry.createMany({ data: [
+        { ...entry, operation: randomUUID() },
+        { ...entry, operation: randomUUID(), voidedAt: next },
+        { ...entry, operation: randomUUID(), ownerId: buyerOne.userId },
+      ] });
+      assert.equal(period("2024-01-01","2024-02-01"), null);
+      assert.equal(period("2024-02-30","2024-02-30"), null);
+      const jan = await cashReport(database, ownerId, period("2024-01-01","2024-01-31")!);
+      assert.equal(jan.summary["Ventas totales"], BigInt(3700));
+      assert.equal(jan.summary["Flujo neto"], BigInt(-100));
+      assert.equal(jan.summary["Por cobrar hoy de estas ventas"], BigInt(600));
+      assert.equal(jan.products.length, 2);
+      assert.equal(jan.entries.length, 2);
+      assert.ok(cashCsv(jan).includes("'=SUM(1;2)"));
+      const feb = await cashReport(database, ownerId, period("2024-02-01","2024-02-29")!);
+      assert.equal(feb.summary["Ventas totales"], BigInt(0));
+      assert.equal(feb.summary["Flujo neto"], BigInt(2900));
+      assert.equal(feb.days[0][0], "2024-02-01");
+    });
 
     it("protects credit across sellers, retries, archived customers and concurrent payments", async () => {
       const { input } = await saleFixture();

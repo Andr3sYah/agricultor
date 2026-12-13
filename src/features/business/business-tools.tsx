@@ -113,6 +113,7 @@ export function BusinessTools({ items, shop, profileUrl }: {
         <h2 className="text-3xl font-bold print:hidden" tabIndex={-1} ref={heading}>{preview ? "Revisar cotización" : "Nueva cotización"}</h2>
         <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/ventas">Historial de ventas externas</Link>
         <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/clientes">Clientes y fiados</Link>
+        <Link className="block font-semibold text-primary underline print:hidden" href="/mi-cuenta/negocio/caja">Caja y reportes</Link>
         {saved && !lines.length && <p role="status" className="rounded-xl bg-surface-accent p-4">Venta registrada. Actualizamos las existencias.</p>}
         {preview ? <>
           <p className="rounded-xl bg-surface-accent p-4 leading-7 whitespace-pre-wrap wrap-anywhere print:p-0">{preview}</p>
