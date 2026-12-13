@@ -176,7 +176,7 @@ local de departamentos y municipios; los municipios heredados se conservan y se
 precargan cuando se pueden asociar sin ambigüedad. La venta pide completar
 ubicación y contacto antes de mostrar el formulario de oferta. El borrador del
 producto se conserva en la sesión al volver de la configuración. El titular puede editar los datos guardados desde
-**Mi cuenta → Editar mis datos**, desde **Mis productos** o desde su perfil
+**Mi cuenta → Editar mis datos** o desde su perfil
 público. La ficha muestra siempre municipio y departamento. El nombre
 comercial, el título y la descripción se pueden dejar vacíos. El nombre de
 cuenta no se copia al nombre público. La ubicación exacta requiere permiso

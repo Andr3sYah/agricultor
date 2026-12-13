@@ -92,9 +92,6 @@ export default async function ProductsPage({
           Agricultor
         </p>
         <h1 className="mt-4 text-3xl font-semibold">Mis productos</h1>
-        {profileAvailable && <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" href="/mi-cuenta/perfil-vendedor">
-          Editar mi perfil de vendedor
-        </Link>}
         <p className="mt-3 text-slate-700">
           «Guardar en inventario» mantiene el producto privado. «Vender producto»
           crea el registro de inventario y publica la oferta en catálogo en un solo paso.

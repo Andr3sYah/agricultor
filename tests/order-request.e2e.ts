@@ -768,6 +768,7 @@ async function main(): Promise<void> {
       await expect(costResult).toContainText(/Ingreso esperado\s*\$\s*5\.000/);
       await expect(costResult).toContainText(/Ganancia o pérdida\s*\$\s*3\.749,5/);
       await producerPage.goto(`${baseURL}/mi-cuenta/productos`);
+      await expect(producerPage.locator('a[href="/mi-cuenta/perfil-vendedor"]')).toHaveCount(0);
       const draftName = `Borrador venta E2E ${suffix}`;
       await producerPage.getByLabel("Nombre del producto").fill(draftName);
       await producerPage.getByLabel("Categoría", { exact: true }).selectOption("TUBERS");
