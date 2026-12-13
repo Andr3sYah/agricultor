@@ -39,6 +39,7 @@ export default async function EditFarmActivityPage({
             scheduledFor: activity.scheduledFor.toISOString().slice(0, 10),
             cropProduct: activity.cropProduct,
             notes: activity.notes,
+            expectedQuantity: activity.expectedQuantity?.toString(), expectedUnit: activity.expectedUnit,
           }}
         />
       </section>

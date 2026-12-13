@@ -19,6 +19,14 @@ Para habilitar clientes, aplica también `20261213190000_customer_credit` despu�
 
 Los pedidos aceptados suman el producto redondeado al peso y el transporte registrado. Los cobros de pedidos utilizan el comprobante confirmado. Los pagos iniciales se atribuyen a la fecha de venta y los abonos al día de registro en Colombia. Los saldos muestran lo pendiente hoy por las ventas del período. El flujo neto es el dinero recibido menos los gastos registrados. Las anulaciones excluyen el movimiento del período original y conservan el registro.
 
+## Cosechas, rentabilidad y alertas
+
+Aplica `20261213210000_harvest_stock` antes de desplegar esta entrega. La migración agrega dos campos opcionales a la agenda y una tabla de mínimos. El disparador de PostgreSQL actualiza el aviso dentro de la misma operación que modifica las existencias.
+
+- En **Mi agenda**, elige Cosecha y registra la cantidad esperada y su unidad. Consulta el calendario por mes. La estimación no aumenta el inventario.
+- En **Comparar rentabilidad**, calcula y fija A. Cambia el precio, la producción, el transporte o la pérdida para ver B. La unidad permanece fija y los escenarios se conservan mientras esa página esté abierta. Los precios son manuales. Al consultar SIPSA, revisa mercado, fecha y presentación antes de usar el valor.
+- En **Mi negocio → Existencias bajas → Alertas por producto**, guarda el mínimo. Si ya se alcanzó, el aviso aparece al guardar. Al marcarlo leído, vuelve a aparecer únicamente después de superar el mínimo y bajar otra vez. Cambiar la unidad elimina el mínimo anterior. Consulta los avisos dentro de la aplicación.
+
 Consulta el [plan de entregas y pruebas](docs/mi-negocio.md).
 
 ## Requisitos
