@@ -1,5 +1,7 @@
 # Agricultor | Plan de ventas por volumen
 
+Ver el [plan por etapas de Mi negocio](docs/mi-negocio.md) para cotizaciones, ventas externas, cartera y planificación agrícola.
+
 ## Enfoque
 
 Ayudar a productores a publicar lo que tienen disponible y vender por volumen a quienes compran para revender, abastecer o distribuir. En el catálogo, esos compradores deben poder decidir rápido si una oferta les sirve por cantidad, unidad, ubicación, precio y fecha. El productor debe obtener valor incluso antes de cerrar su primera venta con el conversor, la calculadora de costos y su inventario.
